@@ -68,6 +68,32 @@ namespace CSManager.Simulation.Players
             return true;
         }
 
+        public static bool PromoteSubToStarter(WorldState state, string teamId, string subPlayerId, string starterToBenchId)
+        {
+            Team team = state?.Teams?.Find(t => string.Equals(t.Id, teamId, StringComparison.Ordinal));
+            Player sub = state?.Players?.Find(p => string.Equals(p.Id, subPlayerId, StringComparison.Ordinal));
+            if (team == null || sub == null || !string.Equals(sub.TeamId, teamId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (team.StarterSlots.Count < 5 && !team.StarterSlots.Exists(s => s.PlayerId == sub.Id))
+            {
+                sub.Status = RosterStatus.Starter;
+                team.StarterSlots.Add(new TeamRoleSlot { PlayerId = sub.Id, AssignedRole = sub.PrimaryRole });
+                return true;
+            }
+
+            TeamRoleSlot oldSlot = team.StarterSlots.Find(s => string.Equals(s.PlayerId, starterToBenchId, StringComparison.Ordinal));
+            Player oldStarter = state.Players.Find(p => string.Equals(p.Id, starterToBenchId, StringComparison.Ordinal));
+            if (oldSlot == null || oldStarter == null) return false;
+
+            oldStarter.Status = RosterStatus.Substitute;
+            sub.Status = RosterStatus.Starter;
+            oldSlot.PlayerId = sub.Id;
+            return true;
+        }
+
         public static TeamEvaluationSummary EvaluateTeam(WorldState state, Team team)
         {
             var summary = new TeamEvaluationSummary();

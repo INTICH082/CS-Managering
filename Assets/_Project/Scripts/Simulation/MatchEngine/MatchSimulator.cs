@@ -5,6 +5,7 @@ using CSManager.Core.Time;
 using CSManager.Domain.MatchEngine;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Players;
+using CSManager.Domain.Tactics;
 using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
 
@@ -256,8 +257,11 @@ namespace CSManager.Simulation.MatchEngine
             IRandom rng)
         {
             MatchSide teamBSide = OppositeSide(teamASide);
-            RoundBuyType buyA = RoundEconomyEngine.ExecuteBuyPhase(playersA, teamASide, isPistolRound, isUrgentA, out int startMoneyA, out int equipA);
-            RoundBuyType buyB = RoundEconomyEngine.ExecuteBuyPhase(playersB, teamBSide, isPistolRound, isUrgentB, out int startMoneyB, out int equipB);
+            MapTacticConfig tacticA = FindMapTactic(teamA, map.MapId);
+            MapTacticConfig tacticB = FindMapTactic(teamB, map.MapId);
+
+            RoundBuyType buyA = RoundEconomyEngine.ExecuteBuyPhase(playersA, teamASide, isPistolRound, isUrgentA, out int startMoneyA, out int equipA, tacticA != null ? tacticA.EconomyStyle : EconomyDirective.Standard);
+            RoundBuyType buyB = RoundEconomyEngine.ExecuteBuyPhase(playersB, teamBSide, isPistolRound, isUrgentB, out int startMoneyB, out int equipB, tacticB != null ? tacticB.EconomyStyle : EconomyDirective.Standard);
 
             List<MatchPlayerRuntime> tPlayers = teamASide == MatchSide.T ? playersA : playersB;
             List<MatchPlayerRuntime> ctPlayers = teamASide == MatchSide.CT ? playersA : playersB;
@@ -269,14 +273,16 @@ namespace CSManager.Simulation.MatchEngine
             RoundBuyType ctBuy = teamASide == MatchSide.CT ? buyA : buyB;
             float tComfort = teamASide == MatchSide.T ? comfortA : comfortB;
             float ctComfort = teamASide == MatchSide.CT ? comfortA : comfortB;
+            MapTacticConfig tTactic = teamASide == MatchSide.T ? tacticA : tacticB;
+            MapTacticConfig ctTactic = teamASide == MatchSide.CT ? tacticA : tacticB;
 
             MapZoneNode tSpawn = map.FindByKind(MapZoneKind.TSpawn);
             MapZoneNode ctSpawn = map.FindByKind(MapZoneKind.CTSpawn);
             ResetPlayersForRound(tPlayers, tSpawn.Id);
             ResetPlayersForRound(ctPlayers, ctSpawn.Id);
 
-            TacticalCallT callT = PickTacticalCallT(tPlayers, tBuy, tEco, rng);
-            TacticalCallCT callCT = PickTacticalCallCT(ctPlayers, ctBuy, ctEco, rng);
+            TacticalCallT callT = PickTacticalCallT(tTactic, isPistolRound, tBuy, tEco, rng);
+            TacticalCallCT callCT = PickTacticalCallCT(ctTactic, isPistolRound, ctBuy, ctEco, rng);
 
             var round = new RoundRecord
             {
@@ -963,33 +969,64 @@ namespace CSManager.Simulation.MatchEngine
             }
         }
 
-        private static TacticalCallT PickTacticalCallT(List<MatchPlayerRuntime> tPlayers, RoundBuyType buy, TeamEconomyState eco, IRandom rng)
+        private static MapTacticConfig FindMapTactic(Team team, string mapId)
         {
+            if (team?.Tactics?.MapConfigs == null) return null;
+            for (int i = 0; i < team.Tactics.MapConfigs.Count; i++)
+            {
+                if (team.Tactics.MapConfigs[i].MapId == mapId) return team.Tactics.MapConfigs[i];
+            }
+            return null;
+        }
+
+        private static TacticalCallT PickTacticalCallT(MapTacticConfig tactic, bool isPistolRound, RoundBuyType buy, TeamEconomyState eco, IRandom rng)
+        {
+            if (isPistolRound && tactic != null)
+            {
+                return tactic.PistolCallT;
+            }
+
             if (buy == RoundBuyType.Eco || buy == RoundBuyType.ForceBuy)
             {
                 return rng.Chance(0.5) ? TacticalCallT.FastExecuteA : TacticalCallT.FastExecuteB;
             }
 
-            if (eco.ConsecutiveLossesOnSide >= 3)
+            int adaptThreshold = tactic != null ? Math.Max(2, tactic.AdaptAfterLosses) : 3;
+            if (eco.ConsecutiveLossesOnSide >= adaptThreshold)
             {
-                // IGL adapts pace after losing streak
                 return rng.Chance(0.5) ? TacticalCallT.MidSplitA : TacticalCallT.FakeAThenB;
+            }
+
+            if (tactic != null && rng.Chance(0.65))
+            {
+                return tactic.DefaultCallT;
             }
 
             var calls = (TacticalCallT[])Enum.GetValues(typeof(TacticalCallT));
             return calls[rng.NextInt(calls.Length)];
         }
 
-        private static TacticalCallCT PickTacticalCallCT(List<MatchPlayerRuntime> ctPlayers, RoundBuyType buy, TeamEconomyState eco, IRandom rng)
+        private static TacticalCallCT PickTacticalCallCT(MapTacticConfig tactic, bool isPistolRound, RoundBuyType buy, TeamEconomyState eco, IRandom rng)
         {
+            if (isPistolRound && tactic != null)
+            {
+                return tactic.PistolCallCT;
+            }
+
             if (buy == RoundBuyType.Eco)
             {
                 return rng.Chance(0.5) ? TacticalCallCT.StackASite : TacticalCallCT.StackBSite;
             }
 
-            if (eco.ConsecutiveLossesOnSide >= 3)
+            int adaptThreshold = tactic != null ? Math.Max(2, tactic.AdaptAfterLosses) : 3;
+            if (eco.ConsecutiveLossesOnSide >= adaptThreshold)
             {
                 return TacticalCallCT.AggressiveMid;
+            }
+
+            if (tactic != null && rng.Chance(0.65))
+            {
+                return tactic.DefaultCallCT;
             }
 
             return rng.Chance(0.65) ? TacticalCallCT.Standard212 : TacticalCallCT.PassiveDefault;

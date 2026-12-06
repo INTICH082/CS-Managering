@@ -37,13 +37,20 @@ namespace CSManager.Simulation.Players
                 }
             }
 
-            // 1. Place historical players whose DebutYear <= startDate.Year
+            // 1. Place historical players whose DebutYear <= startDate.Year (skip already-retired legends from much earlier eras)
             IReadOnlyList<HistoricalPlayerTemplate> historical = HistoricalPlayerCatalog.GetAllTemplates();
             for (int i = 0; i < historical.Count; i++)
             {
                 HistoricalPlayerTemplate tpl = historical[i];
                 if (tpl.DebutYear > startDate.Year)
                 {
+                    continue;
+                }
+
+                int ageAtStart = startDate.CalculateAge(GameDate.Parse(tpl.BirthDateIso));
+                if (ageAtStart >= 36 && tpl.LongevityFactor < 1.30f)
+                {
+                    state.SpawnedHistoricalPlayerIds.Add(tpl.TemplateId);
                     continue;
                 }
 

@@ -106,6 +106,7 @@ namespace CSManager.Presentation.UI
         private bool _liveModeActive;
         private bool _liveAutoPlaying;
         private IVisualElementScheduledItem _liveTimerItem;
+        private ManagementViewsPresenter _managementPresenter;
 
         // Menu Selection State
         private IReadOnlyList<EraPreset> _eraPresets;
@@ -224,6 +225,10 @@ namespace CSManager.Presentation.UI
             _views["Competitions"] = root.Q<VisualElement>("ViewCompetitions");
             _views["News"] = root.Q<VisualElement>("ViewNews");
             _views["Squad"] = root.Q<VisualElement>("ViewSquad");
+            _views["Transfers"] = root.Q<VisualElement>("ViewTransfers");
+            _views["Training"] = root.Q<VisualElement>("ViewTraining");
+            _views["Tactics"] = root.Q<VisualElement>("ViewTactics");
+            _views["Staff"] = root.Q<VisualElement>("ViewStaff");
             _views["Matches"] = root.Q<VisualElement>("ViewMatches");
             _views["SaveLoad"] = root.Q<VisualElement>("ViewSaveLoad");
             _views["ModulePreview"] = root.Q<VisualElement>("ViewModulePreview");
@@ -234,16 +239,26 @@ namespace CSManager.Presentation.UI
             BindNav(root, "NavCompetitions", "Competitions");
             BindNav(root, "NavNews", "News");
             BindNav(root, "NavSquad", "Squad");
+            BindNav(root, "NavTransfers", "Transfers");
+            BindNav(root, "NavTraining", "Training");
+            BindNav(root, "NavTactics", "Tactics");
+            BindNav(root, "NavStaff", "Staff");
             BindNav(root, "NavMatches", "Matches");
             BindNav(root, "NavSaveLoad", "SaveLoad");
 
-            BindUpcomingNav(root, "NavTransfers", "Transfer Market & Scouting", "Этап 4: покупка/продажа/аренда, выкупы, переговоры с агентами, скаутинг с туманом войны.");
-            BindUpcomingNav(root, "NavTraining", "Training Planner", "Этап 4: календарное расписание тренировок (10 типов), буткемпы и восстановление.");
-            BindUpcomingNav(root, "NavTactics", "Tactical Editor", "Этапы 4 и 8: выходы на точки, ротации, ретейки и правила экономики (Pistol/Force/Eco/Save).");
             BindUpcomingNav(root, "NavFinance", "Finance & Academy", "Этап 7: бюджет, спонсоры с KPI, инфраструктура и молодёжная академия.");
             BindUpcomingNav(root, "NavSocial", "Social Media & PR", "Этап 7: посты, анонсы трансферов, интервью, реакции фанатов и рост аудитории.");
-            BindUpcomingNav(root, "NavStaff", "Staff Management", "Этап 4: 8 специализаций (Head Coach, Scout, Analyst, Psychologist, PR и др.).");
             BindUpcomingNav(root, "NavAnalytics", "Analytics Center", "Этап 8: HLTV/VRS тренды, статистика карт T/CT, сравнение игроков и отчёты.");
+
+            _managementPresenter = new ManagementViewsPresenter(
+                serviceHost,
+                () =>
+                {
+                    serviceHost.AutoSave();
+                    RefreshCampaignUI();
+                },
+                ShowToast);
+            _managementPresenter.Bind(root);
 
             _dashEraSummary = root.Q<Label>("DashEraSummary");
             _dashMapPool = root.Q<Label>("DashMapPool");
@@ -747,6 +762,7 @@ namespace CSManager.Presentation.UI
 
             RefreshSquadView();
             RefreshMatchesView();
+            _managementPresenter?.RefreshAll();
             RefreshSaveLists();
         }
 

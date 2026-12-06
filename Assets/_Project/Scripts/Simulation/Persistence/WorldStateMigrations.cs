@@ -77,4 +77,53 @@ namespace CSManager.Simulation.Persistence
             return _serializer.Serialize(state);
         }
     }
+
+    /// <summary>
+    /// Migrates Stage 3 (SchemaVersion = 3) WorldState saves to Stage 4 (SchemaVersion = 4).
+    /// </summary>
+    public sealed class WorldStateV3ToV4Migration : ISaveMigration
+    {
+        private readonly ISaveSerializer _serializer;
+
+        public int FromVersion => 3;
+        public int ToVersion => 4;
+
+        public WorldStateV3ToV4Migration(ISaveSerializer serializer)
+        {
+            _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        }
+
+        public string MigratePayload(string payloadJson)
+        {
+            WorldState state = _serializer.Deserialize<WorldState>(payloadJson);
+            state.SchemaVersion = 4;
+
+            if (state.StaffMembers == null) state.StaffMembers = new List<Domain.Staff.StaffMember>();
+            if (state.ActiveLoans == null) state.ActiveLoans = new List<Domain.Transfers.ActiveLoanRecord>();
+            if (state.TransferRumors == null) state.TransferRumors = new List<Domain.Transfers.TransferRumor>();
+
+            if (state.Organizations != null)
+            {
+                for (int i = 0; i < state.Organizations.Count; i++)
+                {
+                    var org = state.Organizations[i];
+                    if (org.StaffIds == null) org.StaffIds = new List<string>();
+                    if (org.ScoutReports == null) org.ScoutReports = new List<Domain.Transfers.ScoutedPlayerReport>();
+                    if (org.Bootcamp == null) org.Bootcamp = new Domain.Training.BootcampState();
+                }
+            }
+
+            if (state.Teams != null)
+            {
+                for (int i = 0; i < state.Teams.Count; i++)
+                {
+                    var team = state.Teams[i];
+                    if (team.TrainingSchedule == null) team.TrainingSchedule = Domain.Training.WeeklyTrainingSchedule.CreateDefault();
+                    if (team.Tactics == null) team.Tactics = new Domain.Tactics.TeamTacticsProfile();
+                }
+            }
+
+            return _serializer.Serialize(state);
+        }
+    }
 }

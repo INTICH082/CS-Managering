@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CSManager.Domain.MatchEngine;
 using CSManager.Domain.Players;
+using CSManager.Domain.Tactics;
 
 namespace CSManager.Simulation.MatchEngine
 {
@@ -63,7 +64,8 @@ namespace CSManager.Simulation.MatchEngine
             bool isPistolRound,
             bool isUrgentRound,
             out int startMoneySum,
-            out int equipValueSum)
+            out int equipValueSum,
+            EconomyDirective economyStyle = EconomyDirective.Standard)
         {
             startMoneySum = 0;
             equipValueSum = 0;
@@ -76,15 +78,18 @@ namespace CSManager.Simulation.MatchEngine
             int avgMoney = players.Count > 0 ? startMoneySum / players.Count : 0;
             RoundBuyType buyType;
 
+            int fullBuyThreshold = economyStyle == EconomyDirective.DisciplinedEco ? 4300 : 4100;
+            int forceThreshold = economyStyle == EconomyDirective.AggressiveForce ? 2000 : (economyStyle == EconomyDirective.DisciplinedEco ? 3300 : 2500);
+
             if (isPistolRound)
             {
                 buyType = RoundBuyType.Pistol;
             }
-            else if (avgMoney >= 4100)
+            else if (avgMoney >= fullBuyThreshold)
             {
                 buyType = RoundBuyType.FullBuy;
             }
-            else if (avgMoney >= 2500 || isUrgentRound)
+            else if (avgMoney >= forceThreshold || isUrgentRound)
             {
                 buyType = avgMoney >= 3100 ? RoundBuyType.HalfBuy : RoundBuyType.ForceBuy;
             }

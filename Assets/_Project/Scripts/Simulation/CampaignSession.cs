@@ -9,6 +9,8 @@ using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
 using CSManager.Simulation.MatchEngine;
 using CSManager.Simulation.Players;
+using CSManager.Simulation.Training;
+using CSManager.Simulation.Transfers;
 
 namespace CSManager.Simulation
 {
@@ -25,6 +27,7 @@ namespace CSManager.Simulation
         private readonly TimelineService _timeline;
 
         public WorldState State => _state;
+        public IRandom Rng => _rng;
         public IDomainEventBus EventBus => _eventBus;
         public GameCalendar Calendar => _calendar;
         public EraRuleset CurrentRuleset => _timeline.CurrentRuleset;
@@ -207,7 +210,9 @@ namespace CSManager.Simulation
 
         private bool OnDaySimulatedInternal(GameDate date, IReadOnlyList<CalendarEvent> dayEvents)
         {
+            TrainingService.ProcessDailyTraining(_state, date, _rng);
             PlayerProgressionService.ProcessDay(_state, date, _rng);
+            TransferService.ProcessDailyTransfersAndScouting(_state, date);
 
             IReadOnlyList<TimelineMilestone> firedMilestones = _timeline.EvaluateDate(date);
             for (int i = 0; i < firedMilestones.Count; i++)

@@ -4,7 +4,9 @@ using CSManager.Domain.Common;
 using CSManager.Domain.MatchEngine;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Players;
+using CSManager.Domain.Staff;
 using CSManager.Domain.Timeline;
+using CSManager.Domain.Transfers;
 
 namespace CSManager.Domain.World
 {
@@ -40,7 +42,7 @@ namespace CSManager.Domain.World
     /// </summary>
     public sealed class WorldState
     {
-        public const int CurrentSchemaVersion = 3;
+        public const int CurrentSchemaVersion = 4;
 
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
         public string CampaignId { get; set; }
@@ -58,6 +60,9 @@ namespace CSManager.Domain.World
         public List<Organization.Organization> Organizations { get; set; } = new List<Organization.Organization>();
         public List<Team> Teams { get; set; } = new List<Team>();
         public List<Player> Players { get; set; } = new List<Player>();
+        public List<StaffMember> StaffMembers { get; set; } = new List<StaffMember>();
+        public List<ActiveLoanRecord> ActiveLoans { get; set; } = new List<ActiveLoanRecord>();
+        public List<TransferRumor> TransferRumors { get; set; } = new List<TransferRumor>();
         public List<MatchSummaryRecord> RecentMatches { get; set; } = new List<MatchSummaryRecord>();
         public List<ScheduledEventRecord> ScheduledEvents { get; set; } = new List<ScheduledEventRecord>();
         public List<NewsItem> NewsFeed { get; set; } = new List<NewsItem>();

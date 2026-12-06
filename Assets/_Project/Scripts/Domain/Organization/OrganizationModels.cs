@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using CSManager.Core.Time;
 using CSManager.Domain.Common;
 using CSManager.Domain.Players;
+using CSManager.Domain.Tactics;
+using CSManager.Domain.Training;
+using CSManager.Domain.Transfers;
 
 namespace CSManager.Domain.Organization
 {
@@ -39,6 +42,9 @@ namespace CSManager.Domain.Organization
         public int FanBase { get; set; }
         public bool IsPlayerControlled { get; set; }
         public List<string> TeamIds { get; set; } = new List<string>();
+        public List<string> StaffIds { get; set; } = new List<string>();
+        public List<ScoutedPlayerReport> ScoutReports { get; set; } = new List<ScoutedPlayerReport>();
+        public BootcampState Bootcamp { get; set; } = new BootcampState();
     }
 
     public sealed class TeamRoleSlot
@@ -70,6 +76,8 @@ namespace CSManager.Domain.Organization
         public List<string> RosterPlayerIds { get; set; } = new List<string>();
         public List<TeamRoleSlot> StarterSlots { get; set; } = new List<TeamRoleSlot>();
         public List<MapComfortEntry> MapComforts { get; set; } = new List<MapComfortEntry>();
+        public WeeklyTrainingSchedule TrainingSchedule { get; set; } = WeeklyTrainingSchedule.CreateDefault();
+        public TeamTacticsProfile Tactics { get; set; } = new TeamTacticsProfile();
     }
 
     public sealed class NewsItem

@@ -29,13 +29,14 @@
 - [x] Экран **Matches** (Матч-центр): режимы **Instant Simulation** и **Live Text Commentary** (пошагово/автовоспроизведение), таблица статистики и лента раундов.
 - [x] Баланс- и инвариант-тесты (`MatchEngineTests`: MR15/MR12, детерминизм, 100-матчевый баланс Tier1 vs Amateur, 25/25 пройдено).
 
-## Этап 4 — Management (Трансферы, Тренировки, Тактика, Персонал — Следующий)
-- [ ] Трансферный рынок, контракты, переговоры, скаутинг с неполной информацией.
-- [ ] Планировщик тренировок по календарю и буткемпы.
-- [ ] Базовый тактический экран (роли, мап-вето, экономические правила).
-- [ ] Персонал (8 специализаций и модификаторы систем).
+## Этап 4 — Management (Завершён — Играбельный MVP достигнут)
+- [x] **Персонал (8 специализаций):** [`StaffModels.cs`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/Staff/StaffModels.cs) + [`StaffService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Staff/StaffService.cs) (`HeadCoach`, `AssistantCoach`, `Analyst`, `Scout`, `Manager`, `Psychologist`, `PRManager`, `PerformanceCoach`) с модификаторами систем, наймом и увольнением.
+- [x] **Тренировочная система:** [`TrainingModels.cs`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/Training/TrainingModels.cs) + [`TrainingService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Training/TrainingService.cs) — 10 типов тренировок по дням недели (`Mon–Sun`), интенсивность и буткемпы (`7`/`14` дней) с влиянием на статы, синергию, комфорт карт и усталость.
+- [x] **Тактическая система:** [`TacticsModels.cs`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/Tactics/TacticsModels.cs) + [`TacticsService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Tactics/TacticsService.cs) — настройка T/CT стратегий, пистолеток и экономики по картам, сохраняемые пресеты и прямая интеграция в [`MatchSimulator`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/MatchEngine/MatchSimulator.cs) и [`RoundEconomyEngine`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/MatchEngine/RoundEconomyEngine.cs).
+- [x] **Трансферный рынок и скаутинг:** [`TransferModels.cs`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/Transfers/TransferModels.cs) + [`TransferService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Transfers/TransferService.cs) — скаутинг с туманом войны, подписание свободных агентов, выкупы/покупки, аренды с автовозвратом, продление/расторжение контрактов и трансферные слухи.
+- [x] UI экраны **Transfers & Scouting**, **Training**, **Tactics**, **Staff** ([`ManagementViewsPresenter`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Presentation/UI/ManagementViewsPresenter.cs)), миграция `v3 -> v4` ([`WorldStateV3ToV4Migration`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Persistence/WorldStateMigrations.cs)) и 30/30 пройденных тестов ([`ManagementSystemsTests`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Tests/EditMode/ManagementSystemsTests.cs)).
 
-## Этап 5 — AI World
+## Этап 5 — AI World (Самостоятельный киберспортивный мир — Следующий)
 - [ ] Utility AI организаций, спортивная/финансовая политика, память решений.
 - [ ] Самостоятельные трансферы, смена тренеров и развитие талантов в AI-командах.
 - [ ] Тест-симуляция мира на 3–5 игровых сезонов.

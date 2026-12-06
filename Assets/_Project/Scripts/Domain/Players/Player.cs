@@ -42,6 +42,8 @@ namespace CSManager.Domain.Players
         public string OrganizationId { get; set; }
         public string TeamId { get; set; }
         public RosterStatus Status { get; set; }
+        public bool IsTransferListed { get; set; }
+        public bool IsOnLoan { get; set; }
         public PlayerContract Contract { get; set; } = new PlayerContract();
 
         public double MarketValue { get; set; }

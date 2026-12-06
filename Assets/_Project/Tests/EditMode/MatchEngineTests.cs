@@ -173,7 +173,7 @@ namespace CSManager.Tests.EditMode
             };
 
             var pipeline = new SaveMigrationPipeline(
-                WorldState.CurrentSchemaVersion,
+                3,
                 new ISaveMigration[]
                 {
                     new WorldStateV1ToV2Migration(serializer),
