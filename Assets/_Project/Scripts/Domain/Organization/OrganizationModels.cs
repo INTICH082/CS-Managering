@@ -45,6 +45,7 @@ namespace CSManager.Domain.Organization
         public AiOrganizationProfile AiProfile { get; set; }
         public List<string> TeamIds { get; set; } = new List<string>();
         public List<string> StaffIds { get; set; } = new List<string>();
+        public List<string> Achievements { get; set; } = new List<string>();
         public List<ScoutedPlayerReport> ScoutReports { get; set; } = new List<ScoutedPlayerReport>();
         public BootcampState Bootcamp { get; set; } = new BootcampState();
     }

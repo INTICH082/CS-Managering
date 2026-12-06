@@ -152,4 +152,37 @@ namespace CSManager.Simulation.Persistence
             return _serializer.Serialize(state);
         }
     }
+
+    /// <summary>
+    /// Migrates Stage 5 (SchemaVersion = 5) WorldState saves to Stage 6 (SchemaVersion = 6).
+    /// </summary>
+    public sealed class WorldStateV5ToV6Migration : ISaveMigration
+    {
+        private readonly ISaveSerializer _serializer;
+
+        public int FromVersion => 5;
+        public int ToVersion => 6;
+
+        public WorldStateV5ToV6Migration(ISaveSerializer serializer)
+        {
+            _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        }
+
+        public string MigratePayload(string payloadJson)
+        {
+            WorldState state = _serializer.Deserialize<WorldState>(payloadJson);
+            state.SchemaVersion = 6;
+            if (state.ActiveTournaments == null) state.ActiveTournaments = new List<Domain.Competitions.Tournament>();
+            if (state.CompletedTournaments == null) state.CompletedTournaments = new List<Domain.Competitions.TournamentHistoryRecord>();
+            if (state.PendingInvites == null) state.PendingInvites = new List<Domain.Competitions.TournamentInvite>();
+            if (state.Organizations != null)
+            {
+                for (int i = 0; i < state.Organizations.Count; i++)
+                {
+                    if (state.Organizations[i].Achievements == null) state.Organizations[i].Achievements = new List<string>();
+                }
+            }
+            return _serializer.Serialize(state);
+        }
+    }
 }

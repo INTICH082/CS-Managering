@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using CSManager.Core.Events;
 using CSManager.Core.Random;
 using CSManager.Core.Time;
+using CSManager.Domain.Common;
+using CSManager.Domain.Competitions;
 using CSManager.Domain.MatchEngine;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
 using CSManager.Simulation.AI;
+using CSManager.Simulation.Competitions;
 using CSManager.Simulation.MatchEngine;
 using CSManager.Simulation.Players;
 using CSManager.Simulation.Training;
@@ -148,6 +151,13 @@ namespace CSManager.Simulation
             return result;
         }
 
+        public MatchSimulationResult PlayTournamentFixture(TournamentFixture fixture)
+        {
+            MatchSimulationResult result = TournamentCoordinator.PlayPlayerFixtureNow(_state, fixture, CurrentDate, _calendar, _rng);
+            SyncRuntimeToState();
+            return result;
+        }
+
         public IReadOnlyList<CalendarEvent> AdvanceOneDay()
         {
             return _calendar.AdvanceOneDay(OnDaySimulated);
@@ -236,6 +246,7 @@ namespace CSManager.Simulation
             PlayerProgressionService.ProcessDay(_state, date, _rng);
             TransferService.ProcessDailyTransfersAndScouting(_state, date);
             AiWorldCoordinator.ProcessDay(_state, date, _rng);
+            TournamentCoordinator.ProcessDay(_state, date, _calendar, _rng);
 
             // Record major scheduled events in the news feed when they arrive
             for (int i = 0; i < dayEvents.Count; i++)

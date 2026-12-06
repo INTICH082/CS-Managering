@@ -71,8 +71,6 @@ namespace CSManager.Presentation.UI
         private ScrollView _calendarEventsScroll;
         private ScrollView _calendarMilestonesScroll;
         private Label _orgDetailsText;
-        private Label _rankingsHeader;
-        private ScrollView _rankingsScroll;
         private ScrollView _fullNewsScroll;
         private TextField _inputSaveSlotName;
         private ScrollView _campaignSavesScroll;
@@ -107,6 +105,7 @@ namespace CSManager.Presentation.UI
         private bool _liveAutoPlaying;
         private IVisualElementScheduledItem _liveTimerItem;
         private ManagementViewsPresenter _managementPresenter;
+        private CompetitionsViewPresenter _competitionsPresenter;
 
         // Menu Selection State
         private IReadOnlyList<EraPreset> _eraPresets;
@@ -260,6 +259,33 @@ namespace CSManager.Presentation.UI
                 ShowToast);
             _managementPresenter.Bind(root);
 
+            _competitionsPresenter = new CompetitionsViewPresenter(
+                serviceHost,
+                () =>
+                {
+                    serviceHost.AutoSave();
+                    RefreshCampaignUI();
+                },
+                ShowToast,
+                teamId =>
+                {
+                    _showingFreeAgents = false;
+                    _inspectedTeamId = teamId;
+                    SwitchView("Squad");
+                    RefreshSquadView();
+                },
+                matchResult =>
+                {
+                    StopLiveTimer();
+                    _activeMatchResult = matchResult;
+                    _activeMapIndex = 0;
+                    _liveModeActive = false;
+                    _liveRevealedRounds = matchResult.Maps.Count > 0 ? matchResult.Maps[0].Rounds.Count : 0;
+                    SwitchView("Matches");
+                    RenderActiveMatch();
+                });
+            _competitionsPresenter.Bind(root);
+
             _dashEraSummary = root.Q<Label>("DashEraSummary");
             _dashMapPool = root.Q<Label>("DashMapPool");
             _dashUpcomingScroll = root.Q<ScrollView>("DashUpcomingScroll");
@@ -271,8 +297,6 @@ namespace CSManager.Presentation.UI
             _calendarMilestonesScroll = root.Q<ScrollView>("CalendarMilestonesScroll");
 
             _orgDetailsText = root.Q<Label>("OrgDetailsText");
-            _rankingsHeader = root.Q<Label>("RankingsHeader");
-            _rankingsScroll = root.Q<ScrollView>("RankingsScroll");
             _fullNewsScroll = root.Q<ScrollView>("FullNewsScroll");
 
             _inputSaveSlotName = root.Q<TextField>("InputSaveSlotName");
@@ -644,7 +668,8 @@ namespace CSManager.Presentation.UI
                     $"Бюджет: ${playerOrg.Balance:N0}\n" +
                     $"Репутация: {playerOrg.Reputation} / 1000\n" +
                     $"Фанаты: {playerOrg.FanBase:N0}\n" +
-                    $"Команд в структуре: {playerOrg.TeamIds.Count}";
+                    $"Команд в структуре: {playerOrg.TeamIds.Count}\n" +
+                    $"Трофеи: {(playerOrg.Achievements != null && playerOrg.Achievements.Count > 0 ? string.Join(" | ", playerOrg.Achievements) : "Пока нет")}";
             }
 
             _topDateLabel.text = $"{session.CurrentDate} ({session.CurrentDate.DayOfWeek.ToString().Substring(0, 3)})";
@@ -722,44 +747,7 @@ namespace CSManager.Presentation.UI
                 _fullNewsScroll.Add(fullLabel);
             }
 
-            // World Rankings Table
-            _rankingsHeader.text = $"МИРОВОЙ РЕЙТИНГ КОМАНД ({session.State.Teams.Count} команд)";
-            _rankingsScroll.Clear();
-            var sortedTeams = new List<Team>(session.State.Teams);
-            sortedTeams.Sort((a, b) =>
-            {
-                double scoreA = rules.HasVrsRanking ? a.VrsPoints : a.HltvPoints;
-                double scoreB = rules.HasVrsRanking ? b.VrsPoints : b.HltvPoints;
-                return scoreB.CompareTo(scoreA);
-            });
-
-            int displayLimit = Mathf.Min(100, sortedTeams.Count);
-            for (int i = 0; i < displayLimit; i++)
-            {
-                Team t = sortedTeams[i];
-                string capturedTeamId = t.Id;
-                var row = new Button(() =>
-                {
-                    _showingFreeAgents = false;
-                    _inspectedTeamId = capturedTeamId;
-                    SwitchView("Squad");
-                    RefreshSquadView();
-                });
-                row.AddToClassList("csm-table-row");
-                row.style.backgroundColor = Color.clear;
-                row.style.borderBottomWidth = 1;
-                row.style.borderTopWidth = 0;
-                row.style.borderLeftWidth = 0;
-                row.style.borderRightWidth = 0;
-                row.Add(new Label($"#{i + 1}") { style = { width = 45 } });
-                row.Add(new Label($"{t.Name} [{t.Tag}]") { style = { width = 220 } });
-                row.Add(new Label(t.InspiredBy) { style = { width = 220, color = new StyleColor(new Color(0.61f, 0.65f, 0.71f)) } });
-                row.Add(new Label(t.Region.ToString()) { style = { width = 110 } });
-                row.Add(new Label($"{t.HltvPoints:F0}") { style = { width = 90 } });
-                row.Add(new Label(rules.HasVrsRanking ? $"{t.VrsPoints:F0}" : "—") { style = { width = 90 } });
-                _rankingsScroll.Add(row);
-            }
-
+            _competitionsPresenter?.RefreshAll();
             RefreshSquadView();
             RefreshMatchesView();
             _managementPresenter?.RefreshAll();

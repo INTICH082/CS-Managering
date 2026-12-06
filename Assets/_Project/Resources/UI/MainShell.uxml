@@ -91,7 +91,7 @@
                     <ui:Button name="NavDashboard" text="Dashboard" class="csm-nav-btn csm-nav-btn--active" />
                     <ui:Button name="NavCalendar" text="Calendar" class="csm-nav-btn" />
                     <ui:Button name="NavOrganization" text="Organization" class="csm-nav-btn" />
-                    <ui:Button name="NavCompetitions" text="World Rankings" class="csm-nav-btn" />
+                    <ui:Button name="NavCompetitions" text="Competitions &amp; Ranks" class="csm-nav-btn" />
                     <ui:Button name="NavNews" text="News &amp; Timeline" class="csm-nav-btn" />
                     <ui:Button name="NavSquad" text="Squad &amp; Players" class="csm-nav-btn" />
                     <ui:Button name="NavTransfers" text="Transfers &amp; Scouting" class="csm-nav-btn" />
@@ -158,18 +158,55 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- View: World Rankings -->
+                    <!-- View: Competitions, Tournaments & World Rankings -->
                     <ui:VisualElement name="ViewCompetitions" class="csm-grow csm-hidden">
-                        <ui:Label name="RankingsHeader" text="МИРОВОЙ РЕЙТИНГ КОМАНД" class="csm-title-xl" />
-                        <ui:VisualElement class="csm-table-row csm-table-header">
-                            <ui:Label text="#" style="width: 45px;" />
-                            <ui:Label text="Команда [Tag]" style="width: 220px;" />
-                            <ui:Label text="Прототип (InspiredBy)" style="width: 220px;" />
-                            <ui:Label text="Регион" style="width: 110px;" />
-                            <ui:Label text="HLTV Pts" style="width: 90px;" />
-                            <ui:Label text="VRS Pts" style="width: 90px;" />
+                        <ui:VisualElement class="csm-row" style="justify-content: space-between; margin-bottom: 8px;">
+                            <ui:Label name="RankingsHeader" text="ТУРНИРЫ И МИРОВОЙ РЕЙТИНГ" class="csm-title-xl" />
+                            <ui:VisualElement class="csm-row">
+                                <ui:Button name="BtnCompTabTournaments" text="Турниры и сетки" class="csm-button csm-button--primary" />
+                                <ui:Button name="BtnCompTabRankings" text="Рейтинги HLTV / VRS" class="csm-button" />
+                                <ui:Button name="BtnCompTabHistory" text="История и MVP" class="csm-button" />
+                            </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:ScrollView name="RankingsScroll" class="csm-panel" style="flex-grow: 1; padding: 0;" />
+
+                        <!-- SubTab: Tournaments & Brackets -->
+                        <ui:VisualElement name="PanelCompTournaments" class="csm-grow">
+                            <ui:Label name="CompNextPlayerMatchBanner" text="" class="csm-badge csm-badge--accent csm-hidden" style="margin-bottom: 8px; align-self: flex-start;" />
+                            <ui:VisualElement class="csm-row csm-hidden" name="CompPlayMatchRow" style="margin-bottom: 8px;">
+                                <ui:Button name="BtnCompPlayNextMatch" text="Сыграть турнирный матч сейчас!" class="csm-button csm-button--primary" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
+                                <ui:VisualElement class="csm-panel" style="width: 44%; margin-right: 14px;">
+                                    <ui:Label text="АКТИВНЫЕ И БЛИЖАЙШИЕ ТУРНИРЫ" class="csm-title-md" />
+                                    <ui:ScrollView name="CompTournamentsScroll" style="flex-grow: 1;" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="csm-panel" style="width: 56%;">
+                                    <ui:Label name="CompDetailsHeader" text="СЕТКА И ТАБЛИЦА ТУРНИРА" class="csm-title-md" />
+                                    <ui:ScrollView name="CompDetailsScroll" style="flex-grow: 1;" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- SubTab: World Rankings -->
+                        <ui:VisualElement name="PanelCompRankings" class="csm-grow csm-hidden">
+                            <ui:VisualElement class="csm-row" style="margin-bottom: 8px;">
+                                <ui:DropdownField name="DropRankRegion" label="Регион" class="csm-input" style="width: 260px; margin-bottom: 0;" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-table-row csm-table-header">
+                                <ui:Label text="#" style="width: 45px;" />
+                                <ui:Label text="Команда [Tag]" style="width: 220px;" />
+                                <ui:Label text="Прототип (InspiredBy)" style="width: 220px;" />
+                                <ui:Label text="Регион" style="width: 110px;" />
+                                <ui:Label text="HLTV Pts" style="width: 90px;" />
+                                <ui:Label text="VRS Pts" style="width: 90px;" />
+                            </ui:VisualElement>
+                            <ui:ScrollView name="RankingsScroll" class="csm-panel" style="flex-grow: 1; padding: 0;" />
+                        </ui:VisualElement>
+
+                        <!-- SubTab: History & MVPs -->
+                        <ui:VisualElement name="PanelCompHistory" class="csm-grow csm-hidden">
+                            <ui:ScrollView name="CompHistoryScroll" class="csm-panel" style="flex-grow: 1;" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: News -->

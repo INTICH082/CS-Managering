@@ -1,0 +1,728 @@
+using System;
+using System.Collections.Generic;
+using CSManager.Core.Random;
+using CSManager.Core.Time;
+using CSManager.Domain.Common;
+using CSManager.Domain.Competitions;
+using CSManager.Domain.MatchEngine;
+using CSManager.Domain.Organization;
+using CSManager.Domain.Players;
+using CSManager.Domain.World;
+using CSManager.Simulation.MatchEngine;
+using CSManager.Simulation.Players;
+
+namespace CSManager.Simulation.Competitions
+{
+    /// <summary>
+    /// Schedules seasonal tournaments (Local, Regional, Online Leagues, Qualifiers, LANs, Majors),
+    /// manages VRS/HLTV invitations, runs tournament fixtures, and distributes trophies, prizes, and MVPs.
+    /// </summary>
+    public static class TournamentCoordinator
+    {
+        public static void EnsureSeasonSchedule(WorldState state, GameDate currentDate, GameCalendar calendar, IRandom rng)
+        {
+            if (state == null) return;
+            if (state.ActiveTournaments == null) state.ActiveTournaments = new List<Tournament>();
+
+            // Keep at least 4 upcoming/active tournaments scheduled within the next 90 days
+            if (state.ActiveTournaments.Count >= 4) return;
+
+            float eraScale = state.ActiveRuleset != null ? state.ActiveRuleset.EconomyScaleMultiplier : 1f;
+            bool vrs = state.ActiveRuleset != null && state.ActiveRuleset.HasVrsRanking;
+            bool hasMajor = state.ActiveRuleset != null && state.ActiveRuleset.HasMajorSystem;
+
+            Team playerTeam = FindPlayerMainTeam(state);
+            EsportsRegion playerRegion = playerTeam != null ? playerTeam.Region : EsportsRegion.Europe;
+
+            // 1. Open Local / Regional Cup (accessible to Tier3/Amateur & Player underdog!)
+            if (!state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.RegionalCup || t.Tier == TournamentTier.LocalCup))
+            {
+                ScheduleTournament(
+                    state,
+                    calendar,
+                    $"{playerRegion} Open Cup #{currentDate.Month}",
+                    "Regional Circuit",
+                    "ESL Open / Faceit Cup",
+                    TournamentTier.RegionalCup,
+                    TournamentFormat.SingleElimination,
+                    playerRegion,
+                    usesVrs: false,
+                    currentDate.AddDays(5),
+                    8,
+                    Math.Round(25_000 * eraScale, 0));
+            }
+
+            // 2. Online League (Groups + Playoffs)
+            if (!state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.OnlineLeague))
+            {
+                ScheduleTournament(
+                    state,
+                    calendar,
+                    $"Pro Challenger League S{currentDate.Year % 100}.{currentDate.Month}",
+                    "Apex League Ops",
+                    "ESL Challenger / CCT",
+                    TournamentTier.OnlineLeague,
+                    TournamentFormat.GroupsAndPlayoffs,
+                    null,
+                    usesVrs: vrs,
+                    currentDate.AddDays(12),
+                    8,
+                    Math.Round(100_000 * eraScale, 0));
+            }
+
+            // 3. Major LAN or International Championship
+            if (hasMajor && !state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.Major))
+            {
+                string majorId = ScheduleTournament(
+                    state,
+                    calendar,
+                    $"{PickMajorCity(currentDate.Month)} Major {currentDate.Year}",
+                    "Pinnacle Global",
+                    "Valve Major Championship",
+                    TournamentTier.Major,
+                    TournamentFormat.SwissSystem,
+                    null,
+                    usesVrs: vrs,
+                    currentDate.AddDays(28),
+                    16,
+                    Math.Round(1_250_000 * eraScale, 0));
+
+                // Also schedule an Open/Closed Qualifier feeding 2 spots into the Major!
+                if (!state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.Qualifier))
+                {
+                    ScheduleTournament(
+                        state,
+                        calendar,
+                        $"{playerRegion} Major Qualifier",
+                        "Pinnacle Global",
+                        "RMR / Major Regional Qualifier",
+                        TournamentTier.Qualifier,
+                        TournamentFormat.DoubleElimination,
+                        playerRegion,
+                        usesVrs: vrs,
+                        currentDate.AddDays(16),
+                        8,
+                        Math.Round(30_000 * eraScale, 0),
+                        feedsIntoId: majorId);
+                }
+            }
+            else if (!state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.LanEvent))
+            {
+                ScheduleTournament(
+                    state,
+                    calendar,
+                    $"Masters LAN {PickMajorCity(currentDate.Month)} {currentDate.Year}",
+                    "Pulse Premier",
+                    "IEM / BLAST Premier",
+                    TournamentTier.LanEvent,
+                    TournamentFormat.DoubleElimination,
+                    null,
+                    usesVrs: vrs,
+                    currentDate.AddDays(22),
+                    8,
+                    Math.Round(250_000 * eraScale, 0));
+            }
+        }
+
+        public static string ScheduleTournament(
+            WorldState state,
+            GameCalendar calendar,
+            string name,
+            string organizer,
+            string inspiredBy,
+            TournamentTier tier,
+            TournamentFormat format,
+            EsportsRegion? region,
+            bool usesVrs,
+            GameDate startDate,
+            int maxTeams,
+            double prizePool,
+            string feedsIntoId = null)
+        {
+            string id = $"trn_{startDate.Year}_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
+            var trn = new Tournament
+            {
+                Id = id,
+                Name = name,
+                OrganizerName = organizer,
+                InspiredBy = inspiredBy,
+                Tier = tier,
+                Format = format,
+                Status = TournamentStatus.RegistrationOpen,
+                RegionFilter = region,
+                UsesVrsInvites = usesVrs,
+                StartDateIso = startDate.ToIsoString(),
+                EndDateIso = startDate.AddDays(10).ToIsoString(),
+                MaxTeams = maxTeams,
+                PrizePool = prizePool,
+                FeedsIntoTournamentId = feedsIntoId ?? string.Empty
+            };
+
+            state.ActiveTournaments.Add(trn);
+            IssueInviteIfEligible(state, trn, calendar);
+            return id;
+        }
+
+        public static bool AcceptInviteOrRegister(WorldState state, string tournamentId, out string message)
+        {
+            Tournament trn = state?.ActiveTournaments.Find(t => t.Id == tournamentId);
+            Team playerTeam = FindPlayerMainTeam(state);
+            if (trn == null || playerTeam == null)
+            {
+                message = "Турнир или команда игрока не найдены.";
+                return false;
+            }
+
+            if (trn.Status != TournamentStatus.RegistrationOpen && trn.Status != TournamentStatus.Scheduled)
+            {
+                message = "Регистрация на этот турнир уже закрыта.";
+                return false;
+            }
+
+            if (trn.ParticipatingTeamIds.Contains(playerTeam.Id))
+            {
+                message = "Ваша команда уже участвует в этом турнире.";
+                return false;
+            }
+
+            if (trn.ParticipatingTeamIds.Count >= trn.MaxTeams)
+            {
+                message = "Все слоты на турнир уже заняты.";
+                return false;
+            }
+
+            trn.ParticipatingTeamIds.Add(playerTeam.Id);
+            TournamentInvite invite = state.PendingInvites.Find(i => i.TournamentId == trn.Id && i.TeamId == playerTeam.Id);
+            if (invite != null) invite.IsAccepted = true;
+
+            message = $"Команда [{playerTeam.Tag}] зарегистрирована на '{trn.Name}' (старт {trn.StartDateIso}).";
+            return true;
+        }
+
+        public static void DeclineInvite(WorldState state, string tournamentId)
+        {
+            Team playerTeam = FindPlayerMainTeam(state);
+            if (playerTeam == null) return;
+            TournamentInvite invite = state.PendingInvites.Find(i => i.TournamentId == tournamentId && i.TeamId == playerTeam.Id);
+            if (invite != null) invite.IsDeclined = true;
+        }
+
+        public static void ProcessDay(WorldState state, GameDate currentDate, GameCalendar calendar, IRandom rng)
+        {
+            if (state == null) return;
+
+            if (currentDate.Day == 1 || state.ActiveTournaments.Count < 4)
+            {
+                EnsureSeasonSchedule(state, currentDate, calendar, rng);
+            }
+
+            Team playerTeam = FindPlayerMainTeam(state);
+
+            for (int i = state.ActiveTournaments.Count - 1; i >= 0; i--)
+            {
+                Tournament trn = state.ActiveTournaments[i];
+                GameDate startDate = GameDate.Parse(trn.StartDateIso);
+
+                // Start tournament when StartDate arrives
+                if ((trn.Status == TournamentStatus.RegistrationOpen || trn.Status == TournamentStatus.Scheduled) && currentDate >= startDate)
+                {
+                    StartTournament(state, trn, currentDate, calendar, playerTeam);
+                }
+
+                if (trn.Status != TournamentStatus.InProgress) continue;
+
+                // Execute all fixtures scheduled on or before currentDate
+                bool anyFixtureProcessed = false;
+                for (int f = 0; f < trn.Fixtures.Count; f++)
+                {
+                    TournamentFixture fix = trn.Fixtures[f];
+                    if (fix.IsCompleted) continue;
+
+                    GameDate schedDate = GameDate.Parse(fix.ScheduledDateIso);
+                    if (schedDate > currentDate) continue;
+
+                    ResolveFixture(state, trn, fix, currentDate, rng, playerTeam);
+                    anyFixtureProcessed = true;
+                }
+
+                if (anyFixtureProcessed)
+                {
+                    bool finished = BracketGenerator.TryAdvanceTournament(trn, state.Teams, currentDate);
+                    if (finished)
+                    {
+                        FinalizeTournament(state, trn, currentDate);
+                        state.ActiveTournaments.RemoveAt(i);
+                    }
+                    else if (playerTeam != null)
+                    {
+                        SchedulePlayerFixtureAlerts(trn, playerTeam.Id, currentDate, calendar);
+                    }
+                }
+            }
+        }
+
+        public static TournamentFixture FindNextPlayerFixture(WorldState state)
+        {
+            Team playerTeam = FindPlayerMainTeam(state);
+            if (playerTeam == null || state.ActiveTournaments == null) return null;
+
+            TournamentFixture earliest = null;
+            for (int i = 0; i < state.ActiveTournaments.Count; i++)
+            {
+                Tournament trn = state.ActiveTournaments[i];
+                if (trn.Status != TournamentStatus.InProgress) continue;
+
+                for (int f = 0; f < trn.Fixtures.Count; f++)
+                {
+                    TournamentFixture fix = trn.Fixtures[f];
+                    if (fix.IsCompleted) continue;
+                    if (fix.TeamAId != playerTeam.Id && fix.TeamBId != playerTeam.Id) continue;
+
+                    if (earliest == null || string.Compare(fix.ScheduledDateIso, earliest.ScheduledDateIso, StringComparison.Ordinal) < 0)
+                    {
+                        earliest = fix;
+                    }
+                }
+            }
+
+            return earliest;
+        }
+
+        public static MatchSimulationResult PlayPlayerFixtureNow(
+            WorldState state,
+            TournamentFixture fix,
+            GameDate currentDate,
+            GameCalendar calendar,
+            IRandom rng)
+        {
+            if (state == null || fix == null || fix.IsCompleted) return null;
+            Tournament trn = state.ActiveTournaments.Find(t => t.Id == fix.TournamentId);
+            if (trn == null) return null;
+
+            Team teamA = state.Teams.Find(t => t.Id == fix.TeamAId);
+            Team teamB = state.Teams.Find(t => t.Id == fix.TeamBId);
+            if (teamA == null || teamB == null) return null;
+
+            MatchSimulationResult result = MatchSimulator.SimulateSeries(state, teamA, teamB, fix.Format, currentDate, rng);
+            ApplyMatchResultToFixture(state, trn, fix, result, teamA, teamB, currentDate);
+
+            bool finished = BracketGenerator.TryAdvanceTournament(trn, state.Teams, currentDate);
+            if (finished)
+            {
+                FinalizeTournament(state, trn, currentDate);
+                state.ActiveTournaments.Remove(trn);
+            }
+            else
+            {
+                Team playerTeam = FindPlayerMainTeam(state);
+                if (playerTeam != null) SchedulePlayerFixtureAlerts(trn, playerTeam.Id, currentDate, calendar);
+            }
+
+            return result;
+        }
+
+        private static void IssueInviteIfEligible(WorldState state, Tournament trn, GameCalendar calendar)
+        {
+            Team playerTeam = FindPlayerMainTeam(state);
+            if (playerTeam == null) return;
+            if (trn.RegionFilter.HasValue && trn.RegionFilter.Value != playerTeam.Region) return;
+
+            int rank = GetTeamRank(state, playerTeam.Id, trn.UsesVrsInvites);
+            bool invited =
+                (trn.Tier == TournamentTier.RegionalCup || trn.Tier == TournamentTier.Qualifier) ||
+                (trn.Tier == TournamentTier.OnlineLeague && rank <= 60) ||
+                (trn.Tier == TournamentTier.LanEvent && rank <= 24) ||
+                (trn.Tier == TournamentTier.Major && rank <= 20);
+
+            if (!invited) return;
+
+            state.PendingInvites.Add(new TournamentInvite
+            {
+                TournamentId = trn.Id,
+                TournamentName = trn.Name,
+                Tier = trn.Tier,
+                TeamId = playerTeam.Id,
+                StartDateIso = trn.StartDateIso,
+                PrizePool = trn.PrizePool
+            });
+
+            if (calendar != null)
+            {
+                GameDate inviteAlertDate = GameDate.Parse(trn.StartDateIso).AddDays(-2);
+                if (inviteAlertDate >= calendar.CurrentDate)
+                {
+                    calendar.ScheduleEvent(new CalendarEvent(
+                        "inv_" + trn.Id,
+                        inviteAlertDate,
+                        CalendarEventCategory.TournamentInvite,
+                        $"Tournament Registration Closing: {trn.Name}",
+                        interruptsFastForward: false,
+                        referenceId: trn.Id));
+                }
+            }
+        }
+
+        private static void StartTournament(WorldState state, Tournament trn, GameDate currentDate, GameCalendar calendar, Team playerTeam)
+        {
+            trn.Status = TournamentStatus.InProgress;
+
+            var candidates = new List<Team>();
+            for (int i = 0; i < state.Teams.Count; i++)
+            {
+                Team t = state.Teams[i];
+                if (t.StarterSlots.Count < 5) continue;
+                if (trn.RegionFilter.HasValue && t.Region != trn.RegionFilter.Value) continue;
+                candidates.Add(t);
+            }
+
+            candidates.Sort((a, b) =>
+            {
+                double pa = trn.UsesVrsInvites ? a.VrsPoints : a.HltvPoints;
+                double pb = trn.UsesVrsInvites ? b.VrsPoints : b.HltvPoints;
+                return pb.CompareTo(pa);
+            });
+
+            var selected = new List<Team>();
+            // Include already registered/qualified teams first
+            for (int i = 0; i < trn.ParticipatingTeamIds.Count; i++)
+            {
+                Team t = state.Teams.Find(x => x.Id == trn.ParticipatingTeamIds[i]);
+                if (t != null && !selected.Contains(t)) selected.Add(t);
+            }
+
+            // Fill remaining slots with top eligible ranked teams (or lower-tier teams for Local/Regional Cups)
+            int startOffset = (trn.Tier == TournamentTier.RegionalCup || trn.Tier == TournamentTier.LocalCup)
+                ? Math.Min(candidates.Count / 3, 20)
+                : 0;
+
+            for (int i = startOffset; i < candidates.Count && selected.Count < trn.MaxTeams; i++)
+            {
+                if (!selected.Contains(candidates[i]))
+                {
+                    selected.Add(candidates[i]);
+                }
+            }
+
+            // Fallback if region had fewer teams
+            for (int i = 0; i < candidates.Count && selected.Count < trn.MaxTeams; i++)
+            {
+                if (!selected.Contains(candidates[i])) selected.Add(candidates[i]);
+            }
+
+            BracketGenerator.InitializeTournamentStage(trn, selected, currentDate);
+
+            state.NewsFeed.Insert(0, new NewsItem
+            {
+                Id = "news_trn_start_" + trn.Id,
+                DateIso = currentDate.ToIsoString(),
+                Category = NewsCategory.Tournament,
+                Headline = $"{trn.Name} Kicks Off!",
+                Body = $"{selected.Count} teams compete for ${trn.PrizePool:N0} ({trn.Format}, {(trn.UsesVrsInvites ? "VRS" : "HLTV")} seeded).",
+                RelatedOrgId = string.Empty
+            });
+
+            if (playerTeam != null)
+            {
+                SchedulePlayerFixtureAlerts(trn, playerTeam.Id, currentDate, calendar);
+            }
+        }
+
+        private static void ResolveFixture(
+            WorldState state,
+            Tournament trn,
+            TournamentFixture fix,
+            GameDate currentDate,
+            IRandom rng,
+            Team playerTeam)
+        {
+            Team teamA = state.Teams.Find(t => t.Id == fix.TeamAId);
+            Team teamB = state.Teams.Find(t => t.Id == fix.TeamBId);
+            if (teamA == null || teamB == null)
+            {
+                fix.IsCompleted = true;
+                fix.WinnerTeamId = teamA?.Id ?? teamB?.Id;
+                return;
+            }
+
+            bool involvesPlayer = playerTeam != null && (teamA.Id == playerTeam.Id || teamB.Id == playerTeam.Id);
+            bool highProfile = involvesPlayer || (trn.Tier >= TournamentTier.LanEvent && fix.Stage >= TournamentStageKind.Playoffs);
+
+            if (highProfile)
+            {
+                MatchSimulationResult result = MatchSimulator.SimulateSeries(state, teamA, teamB, fix.Format, currentDate, rng);
+                ApplyMatchResultToFixture(state, trn, fix, result, teamA, teamB, currentDate);
+                return;
+            }
+
+            // Fast statistical LOD resolution for non-player early/regional fixtures
+            TeamEvaluationSummary evalA = TeamRosterService.EvaluateTeam(state, teamA);
+            TeamEvaluationSummary evalB = TeamRosterService.EvaluateTeam(state, teamB);
+            double mapProbA = 1.0 / (1.0 + Math.Exp(-(evalA.EffectiveRating - evalB.EffectiveRating) * 0.14));
+
+            int mapsToWin = ((int)fix.Format / 2) + 1;
+            int winsA = 0;
+            int winsB = 0;
+            int roundDiffA = 0;
+            int regTarget = state.ActiveRuleset != null ? state.ActiveRuleset.RoundsToWinRegulation : 13;
+
+            while (winsA < mapsToWin && winsB < mapsToWin)
+            {
+                bool aWonMap = rng.Chance(mapProbA);
+                int loserRounds = rng.Range(4, regTarget - 1);
+                if (aWonMap)
+                {
+                    winsA++;
+                    roundDiffA += (regTarget - loserRounds);
+                }
+                else
+                {
+                    winsB++;
+                    roundDiffA -= (regTarget - loserRounds);
+                }
+            }
+
+            fix.TeamAScore = winsA;
+            fix.TeamBScore = winsB;
+            fix.WinnerTeamId = winsA > winsB ? teamA.Id : teamB.Id;
+            fix.LoserTeamId = winsA > winsB ? teamB.Id : teamA.Id;
+            fix.IsCompleted = true;
+
+            UpdateStandingsAndPoints(state, trn, teamA, teamB, winsA, winsB, roundDiffA);
+        }
+
+        private static void ApplyMatchResultToFixture(
+            WorldState state,
+            Tournament trn,
+            TournamentFixture fix,
+            MatchSimulationResult result,
+            Team teamA,
+            Team teamB,
+            GameDate currentDate)
+        {
+            fix.TeamAScore = result.TeamAMapsWon;
+            fix.TeamBScore = result.TeamBMapsWon;
+            fix.WinnerTeamId = result.WinnerTeamId;
+            fix.LoserTeamId = result.WinnerTeamId == teamA.Id ? teamB.Id : teamA.Id;
+            fix.IsCompleted = true;
+            fix.MatchId = result.MatchId;
+
+            int roundDiffA = 0;
+            for (int m = 0; m < result.Maps.Count; m++)
+            {
+                roundDiffA += (result.Maps[m].TeamAScore - result.Maps[m].TeamBScore);
+            }
+
+            MatchSummaryRecord summary = LiveCommentaryGenerator.CreateSummaryRecord(result);
+            state.RecentMatches.Insert(0, summary);
+            if (state.RecentMatches.Count > 100)
+            {
+                state.RecentMatches.RemoveRange(100, state.RecentMatches.Count - 100);
+            }
+
+            UpdateStandingsAndPoints(state, trn, teamA, teamB, result.TeamAMapsWon, result.TeamBMapsWon, roundDiffA);
+        }
+
+        private static void UpdateStandingsAndPoints(
+            WorldState state,
+            Tournament trn,
+            Team teamA,
+            Team teamB,
+            int mapsA,
+            int mapsB,
+            int roundDiffA)
+        {
+            TournamentStandingRow rowA = trn.Standings.Find(s => s.TeamId == teamA.Id);
+            TournamentStandingRow rowB = trn.Standings.Find(s => s.TeamId == teamB.Id);
+            bool aWon = mapsA > mapsB;
+
+            if (rowA != null)
+            {
+                if (aWon) rowA.Wins++; else rowA.Losses++;
+                rowA.MapDiff += (mapsA - mapsB);
+                rowA.RoundDiff += roundDiffA;
+            }
+            if (rowB != null)
+            {
+                if (!aWon) rowB.Wins++; else rowB.Losses++;
+                rowB.MapDiff += (mapsB - mapsA);
+                rowB.RoundDiff -= roundDiffA;
+            }
+
+            double tierMult = 1.0 + (int)trn.Tier * 0.45;
+            Team winner = aWon ? teamA : teamB;
+            Team loser = aWon ? teamB : teamA;
+
+            winner.HltvPoints = Math.Min(1000.0, winner.HltvPoints + 12.0 * tierMult);
+            loser.HltvPoints = Math.Max(5.0, loser.HltvPoints - 6.0);
+            if (state.ActiveRuleset != null && state.ActiveRuleset.HasVrsRanking)
+            {
+                winner.VrsPoints = Math.Min(2000.0, winner.VrsPoints + 24.0 * tierMult);
+                loser.VrsPoints = Math.Max(40.0, loser.VrsPoints - 10.0);
+            }
+        }
+
+        private static void FinalizeTournament(WorldState state, Tournament trn, GameDate currentDate)
+        {
+            trn.Status = TournamentStatus.Completed;
+            trn.EndDateIso = currentDate.ToIsoString();
+
+            Team champion = state.Teams.Find(t => t.Id == trn.ChampionTeamId);
+            Team runnerUp = state.Teams.Find(t => t.Id == trn.RunnerUpTeamId);
+
+            // Distribute prize pool (45% 1st, 22% 2nd, 33% distributed to remaining participants)
+            if (champion != null)
+            {
+                Organization champOrg = state.Organizations.Find(o => o.Id == champion.OrganizationId);
+                if (champOrg != null)
+                {
+                    champOrg.Balance += Math.Round(trn.PrizePool * 0.45, 0);
+                    champOrg.Reputation = Math.Min(1000, champOrg.Reputation + (trn.Tier == TournamentTier.Major ? 60 : 20));
+                    champOrg.Achievements.Add($"{currentDate.Year}: Champion — {trn.Name}");
+                }
+                champion.HltvPoints = Math.Min(1000.0, champion.HltvPoints + (trn.Tier == TournamentTier.Major ? 120.0 : 40.0));
+                if (state.ActiveRuleset != null && state.ActiveRuleset.HasVrsRanking)
+                {
+                    champion.VrsPoints = Math.Min(2000.0, champion.VrsPoints + (trn.Tier == TournamentTier.Major ? 220.0 : 80.0));
+                }
+
+                // Pick tournament MVP from champion's starters (highest rating/form)
+                List<Player> champPlayers = TeamRosterService.GetTeamPlayers(state, champion.Id);
+                Player mvp = null;
+                float bestScore = -1f;
+                for (int i = 0; i < champPlayers.Count; i++)
+                {
+                    float s = champPlayers[i].OverallRating + champPlayers[i].CurrentForm * 0.2f;
+                    if (s > bestScore)
+                    {
+                        bestScore = s;
+                        mvp = champPlayers[i];
+                    }
+                }
+                if (mvp != null)
+                {
+                    trn.MvpPlayerId = mvp.Id;
+                    trn.MvpPlayerNickname = mvp.Nickname;
+                    mvp.Popularity = Math.Min(1000, mvp.Popularity + (trn.Tier == TournamentTier.Major ? 80 : 25));
+                }
+            }
+
+            if (runnerUp != null)
+            {
+                Organization ruOrg = state.Organizations.Find(o => o.Id == runnerUp.OrganizationId);
+                if (ruOrg != null)
+                {
+                    ruOrg.Balance += Math.Round(trn.PrizePool * 0.22, 0);
+                    ruOrg.Reputation = Math.Min(1000, ruOrg.Reputation + 10);
+                }
+            }
+
+            // If this was a Qualifier, feed top 2 teams into the target Major/LAN!
+            if (!string.IsNullOrEmpty(trn.FeedsIntoTournamentId))
+            {
+                Tournament targetEvent = state.ActiveTournaments.Find(t => t.Id == trn.FeedsIntoTournamentId);
+                if (targetEvent != null)
+                {
+                    if (champion != null && !targetEvent.ParticipatingTeamIds.Contains(champion.Id))
+                        targetEvent.ParticipatingTeamIds.Add(champion.Id);
+                    if (runnerUp != null && !targetEvent.ParticipatingTeamIds.Contains(runnerUp.Id))
+                        targetEvent.ParticipatingTeamIds.Add(runnerUp.Id);
+                }
+            }
+
+            state.CompletedTournaments.Insert(0, new TournamentHistoryRecord
+            {
+                TournamentId = trn.Id,
+                Name = trn.Name,
+                InspiredBy = trn.InspiredBy,
+                Tier = trn.Tier,
+                Format = trn.Format,
+                EndDateIso = currentDate.ToIsoString(),
+                PrizePool = trn.PrizePool,
+                ChampionTeamId = champion?.Id ?? string.Empty,
+                ChampionName = champion?.Name ?? "TBD",
+                RunnerUpName = runnerUp?.Name ?? "TBD",
+                MvpNickname = trn.MvpPlayerNickname ?? "-"
+            });
+
+            state.PendingInvites.RemoveAll(inv => inv.TournamentId == trn.Id);
+
+            state.NewsFeed.Insert(0, new NewsItem
+            {
+                Id = "news_trn_end_" + trn.Id,
+                DateIso = currentDate.ToIsoString(),
+                Category = NewsCategory.Tournament,
+                Headline = $"{champion?.Name ?? "Champion"} Wins {trn.Name}!",
+                Body = $"Defeated {runnerUp?.Name ?? "finalist"} for ${trn.PrizePool * 0.45:N0} top prize. Tournament MVP: {trn.MvpPlayerNickname}.",
+                RelatedOrgId = champion?.OrganizationId ?? string.Empty
+            });
+        }
+
+        private static void SchedulePlayerFixtureAlerts(Tournament trn, string playerTeamId, GameDate currentDate, GameCalendar calendar)
+        {
+            if (calendar == null) return;
+
+            for (int i = 0; i < trn.Fixtures.Count; i++)
+            {
+                TournamentFixture fix = trn.Fixtures[i];
+                if (fix.IsCompleted) continue;
+                if (fix.TeamAId != playerTeamId && fix.TeamBId != playerTeamId) continue;
+
+                GameDate matchDate = GameDate.Parse(fix.ScheduledDateIso);
+                if (matchDate < currentDate) continue;
+
+                string evtId = "tmatch_" + fix.Id;
+                if (calendar.GetEventsOn(matchDate).Count > 0)
+                {
+                    bool exists = false;
+                    var evts = calendar.GetEventsOn(matchDate);
+                    for (int e = 0; e < evts.Count; e++)
+                    {
+                        if (evts[e].Id == evtId) { exists = true; break; }
+                    }
+                    if (exists) continue;
+                }
+
+                calendar.ScheduleEvent(new CalendarEvent(
+                    evtId,
+                    matchDate,
+                    CalendarEventCategory.Match,
+                    $"{trn.Name}: {fix.Label}",
+                    interruptsFastForward: true,
+                    referenceId: fix.Id));
+            }
+        }
+
+        private static Team FindPlayerMainTeam(WorldState state)
+        {
+            Organization org = state?.Organizations.Find(o => o.Id == state.PlayerOrgId);
+            if (org == null || org.TeamIds.Count == 0) return null;
+            return state.Teams.Find(t => t.Id == org.TeamIds[0]);
+        }
+
+        private static int GetTeamRank(WorldState state, string teamId, bool useVrs)
+        {
+            var sorted = new List<Team>(state.Teams);
+            sorted.Sort((a, b) =>
+            {
+                double pa = useVrs ? a.VrsPoints : a.HltvPoints;
+                double pb = useVrs ? b.VrsPoints : b.HltvPoints;
+                return pb.CompareTo(pa);
+            });
+            int idx = sorted.FindIndex(t => t.Id == teamId);
+            return idx >= 0 ? idx + 1 : 999;
+        }
+
+        private static string PickMajorCity(int month)
+        {
+            switch (month % 6)
+            {
+                case 0: return "Katowice";
+                case 1: return "Cologne";
+                case 2: return "Copenhagen";
+                case 3: return "Stockholm";
+                case 4: return "Austin";
+                default: return "Shanghai";
+            }
+        }
+    }
+}

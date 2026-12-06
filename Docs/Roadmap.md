@@ -41,12 +41,13 @@
 - [x] Координатор живого мира [`AiWorldCoordinator`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/AI/AiWorldCoordinator.cs): ежемесячная экономика AI, фоновые LOD Tier 2 матчи сцены, экстренное закрытие 5-ок, Utility AI трансферы/смены тренеров с 45-дневной оценкой последствий и адаптацией, пополнение пула свободных агентов и историческое расширение числа команд при смене эпох.
 - [x] Отображение AI-стратегии при инспекции соперников, миграция `v4 -> v5` ([`WorldStateV4ToV5Migration`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Persistence/WorldStateMigrations.cs)) и 3-летний стресс-тест 300-командной сцены (35/35 тестов пройдено, [`AiWorldTests`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Tests/EditMode/AiWorldTests.cs)).
 
-## Этап 6 — Competitions & Rankings (Следующий)
-- [ ] Турнирные форматы: Single/Double Elimination, Swiss, Round Robin, Groups+Playoffs.
-- [ ] Цикл квалификаций, LAN-ивентов и Major-турниров.
-- [ ] Двойной рейтинг: `HLTV-style` + `VRS-style` (активируемый календарной вехой).
+## Этап 6 — Competitions & Rankings (Завершён)
+- [x] Турнирные модели ([`CompetitionModels.cs`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/Competitions/CompetitionModels.cs)): типы турниров (`LocalCup`, `RegionalCup`, `OnlineLeague`, `Qualifier`, `LanEvent`, `InternationalChampionship`, `Major`), форматы (`SingleElimination`, `DoubleElimination`, `RoundRobin`, `SwissSystem`, `GroupsAndPlayoffs`), инвайты, таблицы и история.
+- [x] Генератор и оркестратор турниров ([`BracketGenerator`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Competitions/BracketGenerator.cs), [`TournamentCoordinator`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Competitions/TournamentCoordinator.cs)): сезонное расписание с учётом эпох (без Major/VRS в 2012, с Major после 2013 и VRS с 2025), квалификации в Major, призовые, трофеи организаций и MVP турнира.
+- [x] UI экран **Competitions & Ranks** ([`CompetitionsViewPresenter`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Presentation/UI/CompetitionsViewPresenter.cs)): вкладки турниров/сеток (приём/отказ инвайтов, запуск турнирного матча), региональный фильтр HLTV/VRS рейтинга и архив истории/MVP.
+- [x] Миграция `v5 -> v6` ([`WorldStateV5ToV6Migration`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Persistence/WorldStateMigrations.cs)) и тесты всех 5 форматов и цикла турниров (39/39 тестов пройдено, [`CompetitionsTests`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Tests/EditMode/CompetitionsTests.cs)).
 
-## Этап 7 — Business & Media
+## Этап 7 — Business & Media (Финансы, Спонсоры, Академия, Соцсети — Следующий)
 - [ ] Денежный поток, спонсорские контракты с KPI, долги, инфраструктура и академия.
 - [ ] Внутриигровая соцсеть, новости, трансферные слухи, интервью, реакции фанатов.
 
