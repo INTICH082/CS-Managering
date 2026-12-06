@@ -5,11 +5,13 @@ using UnityEngine.UIElements;
 using CSManager.Core.Persistence;
 using CSManager.Core.Time;
 using CSManager.Domain.Common;
+using CSManager.Domain.MatchEngine;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Players;
 using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
 using CSManager.Simulation;
+using CSManager.Simulation.MatchEngine;
 using CSManager.Simulation.Players;
 using CSManager.UnityAdapters;
 
@@ -87,6 +89,23 @@ namespace CSManager.Presentation.UI
         private string _inspectedTeamId;
         private bool _showingFreeAgents;
         private string _selectedPlayerId;
+
+        // Matches View
+        private DropdownField _dropMatchOpponent;
+        private DropdownField _dropMatchFormat;
+        private Label _matchHeaderScore;
+        private VisualElement _matchLiveControls;
+        private VisualElement _matchMapTabsRow;
+        private ScrollView _matchRoundsScroll;
+        private ScrollView _matchScoreboardScroll;
+        private ScrollView _matchCommentaryScroll;
+        private readonly List<Team> _matchOpponentCandidates = new List<Team>();
+        private MatchSimulationResult _activeMatchResult;
+        private int _activeMapIndex;
+        private int _liveRevealedRounds;
+        private bool _liveModeActive;
+        private bool _liveAutoPlaying;
+        private IVisualElementScheduledItem _liveTimerItem;
 
         // Menu Selection State
         private IReadOnlyList<EraPreset> _eraPresets;
@@ -205,6 +224,7 @@ namespace CSManager.Presentation.UI
             _views["Competitions"] = root.Q<VisualElement>("ViewCompetitions");
             _views["News"] = root.Q<VisualElement>("ViewNews");
             _views["Squad"] = root.Q<VisualElement>("ViewSquad");
+            _views["Matches"] = root.Q<VisualElement>("ViewMatches");
             _views["SaveLoad"] = root.Q<VisualElement>("ViewSaveLoad");
             _views["ModulePreview"] = root.Q<VisualElement>("ViewModulePreview");
 
@@ -214,12 +234,12 @@ namespace CSManager.Presentation.UI
             BindNav(root, "NavCompetitions", "Competitions");
             BindNav(root, "NavNews", "News");
             BindNav(root, "NavSquad", "Squad");
+            BindNav(root, "NavMatches", "Matches");
             BindNav(root, "NavSaveLoad", "SaveLoad");
 
             BindUpcomingNav(root, "NavTransfers", "Transfer Market & Scouting", "Этап 4: покупка/продажа/аренда, выкупы, переговоры с агентами, скаутинг с туманом войны.");
             BindUpcomingNav(root, "NavTraining", "Training Planner", "Этап 4: календарное расписание тренировок (10 типов), буткемпы и восстановление.");
             BindUpcomingNav(root, "NavTactics", "Tactical Editor", "Этапы 4 и 8: выходы на точки, ротации, ретейки и правила экономики (Pistol/Force/Eco/Save).");
-            BindUpcomingNav(root, "NavMatches", "Match Engine & Viewer", "Этапы 3 и 8: пораундовая симуляция (MR15/MR12), Instant, Live Text Commentary и 2D Match Viewer.");
             BindUpcomingNav(root, "NavFinance", "Finance & Academy", "Этап 7: бюджет, спонсоры с KPI, инфраструктура и молодёжная академия.");
             BindUpcomingNav(root, "NavSocial", "Social Media & PR", "Этап 7: посты, анонсы трансферов, интервью, реакции фанатов и рост аудитории.");
             BindUpcomingNav(root, "NavStaff", "Staff Management", "Этап 4: 8 специализаций (Head Coach, Scout, Analyst, Psychologist, PR и др.).");
@@ -265,6 +285,23 @@ namespace CSManager.Presentation.UI
                 _showingFreeAgents = true;
                 RefreshSquadView();
             };
+
+            _dropMatchOpponent = root.Q<DropdownField>("DropMatchOpponent");
+            _dropMatchFormat = root.Q<DropdownField>("DropMatchFormat");
+            _dropMatchFormat.choices = new List<string> { "Bo1", "Bo3", "Bo5" };
+            _dropMatchFormat.index = 1;
+            _matchHeaderScore = root.Q<Label>("MatchHeaderScore");
+            _matchLiveControls = root.Q<VisualElement>("MatchLiveControls");
+            _matchMapTabsRow = root.Q<VisualElement>("MatchMapTabsRow");
+            _matchRoundsScroll = root.Q<ScrollView>("MatchRoundsScroll");
+            _matchScoreboardScroll = root.Q<ScrollView>("MatchScoreboardScroll");
+            _matchCommentaryScroll = root.Q<ScrollView>("MatchCommentaryScroll");
+
+            root.Q<Button>("BtnMatchInstant").clicked += () => StartExhibitionMatch(liveMode: false);
+            root.Q<Button>("BtnMatchLive").clicked += () => StartExhibitionMatch(liveMode: true);
+            root.Q<Button>("BtnLiveNextRound").clicked += AdvanceLiveCommentaryRound;
+            root.Q<Button>("BtnLiveToggleAuto").clicked += ToggleLiveAutoPlay;
+            root.Q<Button>("BtnLiveFinish").clicked += FinishLiveCommentaryMap;
         }
 
         private void BindNav(VisualElement root, string buttonName, string viewKey)
@@ -709,6 +746,7 @@ namespace CSManager.Presentation.UI
             }
 
             RefreshSquadView();
+            RefreshMatchesView();
             RefreshSaveLists();
         }
 
@@ -1073,6 +1111,253 @@ namespace CSManager.Presentation.UI
             row.Add(barBg);
             row.Add(valLbl);
             parent.Add(row);
+        }
+
+        private void RefreshMatchesView()
+        {
+            CampaignSession session = serviceHost.ActiveSession;
+            if (session == null || _dropMatchOpponent == null) return;
+
+            Team myTeam = session.GetPlayerMainTeam();
+            _matchOpponentCandidates.Clear();
+            var choices = new List<string>();
+
+            var sorted = new List<Team>(session.State.Teams);
+            sorted.Sort((a, b) => b.HltvPoints.CompareTo(a.HltvPoints));
+
+            for (int i = 0; i < sorted.Count && _matchOpponentCandidates.Count < 40; i++)
+            {
+                Team t = sorted[i];
+                if (myTeam != null && string.Equals(t.Id, myTeam.Id, StringComparison.Ordinal)) continue;
+                _matchOpponentCandidates.Add(t);
+                choices.Add($"[{t.Tag}] {t.Name} ({t.Tier})");
+            }
+
+            int prevIndex = _dropMatchOpponent.index;
+            _dropMatchOpponent.choices = choices;
+            if (choices.Count > 0)
+            {
+                _dropMatchOpponent.index = (prevIndex >= 0 && prevIndex < choices.Count) ? prevIndex : 0;
+            }
+
+            if (_activeMatchResult == null)
+            {
+                RenderRecentMatchesInCommentary(session);
+            }
+            else
+            {
+                RenderActiveMatch();
+            }
+        }
+
+        private void StartExhibitionMatch(bool liveMode)
+        {
+            CampaignSession session = serviceHost.ActiveSession;
+            if (session == null || _matchOpponentCandidates.Count == 0) return;
+
+            Team myTeam = session.GetPlayerMainTeam();
+            if (myTeam == null) return;
+
+            int idx = Mathf.Clamp(_dropMatchOpponent.index, 0, _matchOpponentCandidates.Count - 1);
+            Team opponent = _matchOpponentCandidates[idx];
+
+            SeriesFormat fmt = _dropMatchFormat.index == 0
+                ? SeriesFormat.Bo1
+                : (_dropMatchFormat.index == 2 ? SeriesFormat.Bo5 : SeriesFormat.Bo3);
+
+            StopLiveTimer();
+            _activeMatchResult = session.PlayMatchSeries(myTeam, opponent, fmt);
+            _activeMapIndex = 0;
+            _liveModeActive = liveMode;
+            _liveAutoPlaying = liveMode;
+
+            if (_activeMatchResult.Maps.Count > 0)
+            {
+                _liveRevealedRounds = liveMode ? 1 : _activeMatchResult.Maps[0].Rounds.Count;
+            }
+
+            serviceHost.AutoSave();
+            RefreshCampaignUI();
+
+            if (liveMode)
+            {
+                StartLiveTimer();
+            }
+        }
+
+        private void SelectMatchMap(int mapIndex)
+        {
+            if (_activeMatchResult == null || mapIndex < 0 || mapIndex >= _activeMatchResult.Maps.Count) return;
+            _activeMapIndex = mapIndex;
+            _liveRevealedRounds = _liveModeActive ? 1 : _activeMatchResult.Maps[mapIndex].Rounds.Count;
+            RenderActiveMatch();
+        }
+
+        private void AdvanceLiveCommentaryRound()
+        {
+            if (_activeMatchResult == null || _activeMapIndex >= _activeMatchResult.Maps.Count) return;
+            MapMatchResult map = _activeMatchResult.Maps[_activeMapIndex];
+            if (_liveRevealedRounds < map.Rounds.Count)
+            {
+                _liveRevealedRounds++;
+                RenderActiveMatch();
+            }
+            else
+            {
+                StopLiveTimer();
+            }
+        }
+
+        private void ToggleLiveAutoPlay()
+        {
+            if (!_liveModeActive) return;
+            _liveAutoPlaying = !_liveAutoPlaying;
+            if (_liveAutoPlaying) StartLiveTimer();
+            else StopLiveTimer();
+        }
+
+        private void FinishLiveCommentaryMap()
+        {
+            if (_activeMatchResult == null || _activeMapIndex >= _activeMatchResult.Maps.Count) return;
+            StopLiveTimer();
+            _liveModeActive = false;
+            _liveRevealedRounds = _activeMatchResult.Maps[_activeMapIndex].Rounds.Count;
+            RenderActiveMatch();
+        }
+
+        private void StartLiveTimer()
+        {
+            StopLiveTimer();
+            if (_matchCommentaryScroll == null) return;
+            _liveTimerItem = _matchCommentaryScroll.schedule.Execute(() =>
+            {
+                if (_liveAutoPlaying)
+                {
+                    AdvanceLiveCommentaryRound();
+                }
+            }).Every(700);
+        }
+
+        private void StopLiveTimer()
+        {
+            _liveAutoPlaying = false;
+            _liveTimerItem?.Pause();
+            _liveTimerItem = null;
+        }
+
+        private void RenderActiveMatch()
+        {
+            if (_activeMatchResult == null || _activeMatchResult.Maps.Count == 0) return;
+
+            MapMatchResult map = _activeMatchResult.Maps[Mathf.Clamp(_activeMapIndex, 0, _activeMatchResult.Maps.Count - 1)];
+            int visibleRounds = _liveModeActive ? Mathf.Clamp(_liveRevealedRounds, 1, map.Rounds.Count) : map.Rounds.Count;
+
+            int shownA = 0;
+            int shownB = 0;
+            for (int i = 0; i < visibleRounds; i++)
+            {
+                if (string.Equals(map.Rounds[i].WinnerTeamId, _activeMatchResult.TeamAId, StringComparison.Ordinal)) shownA++;
+                else shownB++;
+            }
+
+            string seriesLine = $"{_activeMatchResult.TeamAName} [{_activeMatchResult.TeamAMapsWon}:{_activeMatchResult.TeamBMapsWon}] {_activeMatchResult.TeamBName}";
+            _matchHeaderScore.text = $"{seriesLine}   •   {map.MapDisplayName} ({shownA}:{shownB})  [MR{_activeMatchResult.RoundsPerHalf}]";
+
+            if (_liveModeActive && visibleRounds < map.Rounds.Count)
+            {
+                _matchLiveControls.RemoveFromClassList("csm-hidden");
+            }
+            else
+            {
+                _matchLiveControls.AddToClassList("csm-hidden");
+            }
+
+            // Map Tabs
+            _matchMapTabsRow.Clear();
+            for (int i = 0; i < _activeMatchResult.Maps.Count; i++)
+            {
+                int capturedIdx = i;
+                MapMatchResult m = _activeMatchResult.Maps[i];
+                var tab = new Button(() => SelectMatchMap(capturedIdx))
+                {
+                    text = $"Map {i + 1}: {m.MapDisplayName} ({m.TeamAScore}:{m.TeamBScore})"
+                };
+                tab.AddToClassList("csm-button");
+                if (i == _activeMapIndex) tab.AddToClassList("csm-button--primary");
+                _matchMapTabsRow.Add(tab);
+            }
+
+            // Rounds Strip
+            _matchRoundsScroll.Clear();
+            for (int i = 0; i < visibleRounds; i++)
+            {
+                RoundRecord r = map.Rounds[i];
+                bool aWon = string.Equals(r.WinnerTeamId, _activeMatchResult.TeamAId, StringComparison.Ordinal);
+                string winnerTag = aWon ? _activeMatchResult.TeamAName : _activeMatchResult.TeamBName;
+                var rLbl = new Label($"R{r.RoundNumber}: {winnerTag} ({r.WinnerSide}, {r.EndReason})  |  Buys: {r.TeamABuy} vs {r.TeamBBuy}");
+                rLbl.AddToClassList("csm-label-muted");
+                rLbl.style.marginBottom = 2;
+                _matchRoundsScroll.Add(rLbl);
+            }
+
+            // Scoreboard (shown once map ends or live progress)
+            _matchScoreboardScroll.Clear();
+            for (int i = 0; i < map.PlayerStats.Count; i++)
+            {
+                PlayerMatchStats st = map.PlayerStats[i];
+                var row = new VisualElement();
+                row.AddToClassList("csm-table-row");
+                row.Add(new Label(st.PlayerNickname) { style = { width = 145, unityFontStyleAndWeight = FontStyle.Bold } });
+                row.Add(new Label(st.AssignedRole) { style = { width = 85 } });
+                row.Add(new Label($"{st.Kills}-{st.Deaths}") { style = { width = 65 } });
+                row.Add(new Label($"{st.Assists}") { style = { width = 35 } });
+                row.Add(new Label($"{st.Adr:F0}") { style = { width = 55 } });
+                row.Add(new Label($"{st.KastPercent:F0}%") { style = { width = 55 } });
+                row.Add(new Label($"{st.Rating:F2}") { style = { width = 55, color = new StyleColor(st.Rating >= 1.10f ? new Color(0.13f, 0.77f, 0.37f) : new Color(0.94f, 0.96f, 0.99f)) } });
+                _matchScoreboardScroll.Add(row);
+            }
+
+            // Live Text Commentary
+            _matchCommentaryScroll.Clear();
+            List<CommentaryLine> lines = LiveCommentaryGenerator.BuildMapCommentary(map);
+            for (int i = lines.Count - 1; i >= 0; i--)
+            {
+                CommentaryLine line = lines[i];
+                if (line.RoundNumber > visibleRounds) continue;
+
+                var lbl = new Label($"{line.TimestampLabel}  {line.Text}");
+                lbl.style.whiteSpace = WhiteSpace.Normal;
+                lbl.style.marginBottom = 4;
+                if (line.IsHighlight)
+                {
+                    lbl.style.color = new StyleColor(new Color(0.98f, 0.75f, 0.15f));
+                }
+                else
+                {
+                    lbl.AddToClassList("csm-label-muted");
+                }
+                _matchCommentaryScroll.Add(lbl);
+            }
+        }
+
+        private void RenderRecentMatchesInCommentary(CampaignSession session)
+        {
+            _matchCommentaryScroll.Clear();
+            List<MatchSummaryRecord> recent = session.State.RecentMatches;
+            if (recent == null || recent.Count == 0)
+            {
+                _matchCommentaryScroll.Add(new Label("Пока не сыграно ни одного матча."));
+                return;
+            }
+
+            for (int i = 0; i < recent.Count; i++)
+            {
+                MatchSummaryRecord rec = recent[i];
+                var card = new Label($"[{rec.DateIso}] {rec.TeamAName} {rec.TeamAMapsWon}:{rec.TeamBMapsWon} {rec.TeamBName}\n{rec.MapScoresSummary}  |  MVP: {rec.MvpPlayerNickname} ({rec.MvpRating:F2})");
+                card.AddToClassList("csm-card");
+                card.style.whiteSpace = WhiteSpace.Normal;
+                _matchCommentaryScroll.Add(card);
+            }
         }
     }
 }

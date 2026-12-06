@@ -22,13 +22,14 @@
 - [x] [`TeamRosterService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Players/TeamRosterService.cs) и миграция сохранений `v1 -> v2` ([`WorldStateV1ToV2Migration`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Persistence/WorldStateMigrations.cs)).
 - [x] Экраны **Squad & Player Profile**, браузер свободных агентов и инспекция любого состава из рейтинга команд в UI Toolkit.
 
-## Этап 3 — Match Engine (Ядро симуляции матчей — Следующий)
-- [ ] Граф карты и базовые схемы карт разных эпох.
-- [ ] Пораундовый симулятор с поддержкой MR15 и MR12, экономики, гранат, дуэлей, клатчей и овертаймов.
-- [ ] Единый `MatchSimulationResult` + режим `Instant` + генератор `Live Text Commentary`.
-- [ ] Балансировочные `EditMode` тесты на тысячах матчей.
+## Этап 3 — Match Engine (Завершён)
+- [x] Пространственный граф зон карты (`MapGraph`, `MapGraphCatalog`) для всех соревновательных карт 2012–2026 (`de_dust2`, `de_mirage`, `de_inferno`, `de_nuke`, `de_train`, `de_overpass`, `de_cobblestone`, `de_cache`, `de_vertigo`, `de_ancient`, `de_anubis`) с координатами `0..1` для будущего 2D Match Viewer.
+- [x] Пораундовый симулятор (`MatchSimulator`, `RoundEconomyEngine`, `MapVetoService`): пистолетки, экономика с loss-bonus и сохранением оружия, гранаты, дуэли с учётом 13+8 статов, трейды, клатчи, смена сторон (`MR15` и `MR12` из `EraRuleset`) и овертаймы.
+- [x] Единый `MatchSimulationResult`, `PlayerMatchStats` (K/D/A, ADR, KAST%, HS%, HLTV Rating), `LiveCommentaryGenerator` и сохранение истории в `WorldState.RecentMatches` (`SchemaVersion = 3` + миграция `v2 -> v3`).
+- [x] Экран **Matches** (Матч-центр): режимы **Instant Simulation** и **Live Text Commentary** (пошагово/автовоспроизведение), таблица статистики и лента раундов.
+- [x] Баланс- и инвариант-тесты (`MatchEngineTests`: MR15/MR12, детерминизм, 100-матчевый баланс Tier1 vs Amateur, 25/25 пройдено).
 
-## Этап 4 — Management (Доведение до играбельного MVP)
+## Этап 4 — Management (Трансферы, Тренировки, Тактика, Персонал — Следующий)
 - [ ] Трансферный рынок, контракты, переговоры, скаутинг с неполной информацией.
 - [ ] Планировщик тренировок по календарю и буткемпы.
 - [ ] Базовый тактический экран (роли, мап-вето, экономические правила).

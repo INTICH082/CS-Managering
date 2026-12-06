@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using CSManager.Core.Events;
 using CSManager.Core.Random;
 using CSManager.Core.Time;
+using CSManager.Domain.MatchEngine;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
+using CSManager.Simulation.MatchEngine;
 using CSManager.Simulation.Players;
 
 namespace CSManager.Simulation
@@ -90,6 +92,56 @@ namespace CSManager.Simulation
             }
 
             return null;
+        }
+
+        public Team GetPlayerMainTeam()
+        {
+            Organization org = GetPlayerOrganization();
+            if (org == null || org.TeamIds.Count == 0) return null;
+            return _state.Teams.Find(t => string.Equals(t.Id, org.TeamIds[0], StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// Simulates a full round-by-round match series between teamA and teamB,
+        /// updates rankings, logs match summary, and emits a world news entry.
+        /// </summary>
+        public MatchSimulationResult PlayMatchSeries(Team teamA, Team teamB, SeriesFormat format)
+        {
+            if (teamA == null) throw new ArgumentNullException(nameof(teamA));
+            if (teamB == null) throw new ArgumentNullException(nameof(teamB));
+
+            MatchSimulationResult result = MatchSimulator.SimulateSeries(_state, teamA, teamB, format, CurrentDate, _rng);
+            MatchSummaryRecord summary = LiveCommentaryGenerator.CreateSummaryRecord(result);
+            _state.RecentMatches.Insert(0, summary);
+            if (_state.RecentMatches.Count > 100)
+            {
+                _state.RecentMatches.RemoveRange(100, _state.RecentMatches.Count - 100);
+            }
+
+            // Modest ranking update based on result
+            bool aWon = string.Equals(result.WinnerTeamId, teamA.Id, StringComparison.Ordinal);
+            Team winner = aWon ? teamA : teamB;
+            Team loser = aWon ? teamB : teamA;
+            winner.HltvPoints = Math.Min(1000.0, winner.HltvPoints + 14.0);
+            loser.HltvPoints = Math.Max(5.0, loser.HltvPoints - 9.0);
+            if (_timeline.CurrentRuleset.HasVrsRanking)
+            {
+                winner.VrsPoints = Math.Min(2000.0, winner.VrsPoints + 25.0);
+                loser.VrsPoints = Math.Max(50.0, loser.VrsPoints - 15.0);
+            }
+
+            _state.NewsFeed.Insert(0, new NewsItem
+            {
+                Id = "news_mch_" + result.MatchId,
+                DateIso = CurrentDate.ToIsoString(),
+                Category = NewsCategory.Tournament,
+                Headline = $"{winner.Tag} defeats {loser.Tag} ({result.TeamAMapsWon}:{result.TeamBMapsWon})",
+                Body = $"{summary.MapScoresSummary}  |  MVP: {summary.MvpPlayerNickname} ({summary.MvpRating:F2})",
+                RelatedOrgId = winner.OrganizationId
+            });
+
+            SyncRuntimeToState();
+            return result;
         }
 
         public IReadOnlyList<CalendarEvent> AdvanceOneDay()

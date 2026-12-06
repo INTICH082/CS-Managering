@@ -41,7 +41,11 @@ namespace CSManager.UnityAdapters
             var serializer = new DataContractJsonSaveSerializer();
             var migrations = new SaveMigrationPipeline(
                 WorldState.CurrentSchemaVersion,
-                new ISaveMigration[] { new WorldStateV1ToV2Migration(serializer) });
+                new ISaveMigration[]
+                {
+                    new WorldStateV1ToV2Migration(serializer),
+                    new WorldStateV2ToV3Migration(serializer)
+                });
             _saveRepository = new LocalFileSaveRepository(SavesDirectory, serializer, migrations);
         }
 

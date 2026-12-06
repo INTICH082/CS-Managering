@@ -50,4 +50,31 @@ namespace CSManager.Simulation.Persistence
             return _serializer.Serialize(state);
         }
     }
+
+    /// <summary>
+    /// Migrates Stage 2 (SchemaVersion = 2) WorldState saves to Stage 3 (SchemaVersion = 3).
+    /// </summary>
+    public sealed class WorldStateV2ToV3Migration : ISaveMigration
+    {
+        private readonly ISaveSerializer _serializer;
+
+        public int FromVersion => 2;
+        public int ToVersion => 3;
+
+        public WorldStateV2ToV3Migration(ISaveSerializer serializer)
+        {
+            _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        }
+
+        public string MigratePayload(string payloadJson)
+        {
+            WorldState state = _serializer.Deserialize<WorldState>(payloadJson);
+            state.SchemaVersion = 3;
+            if (state.RecentMatches == null)
+            {
+                state.RecentMatches = new List<Domain.MatchEngine.MatchSummaryRecord>();
+            }
+            return _serializer.Serialize(state);
+        }
+    }
 }

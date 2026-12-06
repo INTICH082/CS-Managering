@@ -97,7 +97,7 @@
                     <ui:Button name="NavTransfers" text="Transfers (Stage 4)" class="csm-nav-btn" />
                     <ui:Button name="NavTraining" text="Training (Stage 4)" class="csm-nav-btn" />
                     <ui:Button name="NavTactics" text="Tactics (Stage 4)" class="csm-nav-btn" />
-                    <ui:Button name="NavMatches" text="Matches (Stage 3)" class="csm-nav-btn" />
+                    <ui:Button name="NavMatches" text="Matches" class="csm-nav-btn" />
                     <ui:Button name="NavFinance" text="Finance (Stage 7)" class="csm-nav-btn" />
                     <ui:Button name="NavSocial" text="Social Media (Stage 7)" class="csm-nav-btn" />
                     <ui:Button name="NavStaff" text="Staff (Stage 4)" class="csm-nav-btn" />
@@ -195,6 +195,51 @@
                             <ui:VisualElement class="csm-panel" style="width: 46%;">
                                 <ui:Label text="ПРОФИЛЬ ИГРОКА" class="csm-title-md" />
                                 <ui:ScrollView name="PlayerProfileScroll" style="flex-grow: 1;" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- View: Matches (Instant + Live Text Commentary + Scoreboard) -->
+                    <ui:VisualElement name="ViewMatches" class="csm-grow csm-hidden">
+                        <ui:Label text="МАТЧ-ЦЕНТР (MATCH ENGINE)" class="csm-title-xl" />
+                        <ui:VisualElement class="csm-panel csm-gap-sm csm-row" style="flex-wrap: wrap;">
+                            <ui:DropdownField name="DropMatchOpponent" label="Соперник" class="csm-input" style="width: 320px; margin-bottom: 0; margin-right: 12px;" />
+                            <ui:DropdownField name="DropMatchFormat" label="Формат" class="csm-input" style="width: 200px; margin-bottom: 0; margin-right: 12px;" />
+                            <ui:Button name="BtnMatchInstant" text="Instant Simulation" class="csm-button csm-button--primary" />
+                            <ui:Button name="BtnMatchLive" text="Live Text Commentary" class="csm-button" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="csm-panel csm-gap-sm">
+                            <ui:VisualElement class="csm-row" style="justify-content: space-between;">
+                                <ui:Label name="MatchHeaderScore" text="Выберите соперника и запустите матч" class="csm-title-md" style="margin-bottom: 0;" />
+                                <ui:VisualElement name="MatchLiveControls" class="csm-row csm-hidden">
+                                    <ui:Button name="BtnLiveNextRound" text="След. раунд" class="csm-button" />
+                                    <ui:Button name="BtnLiveToggleAuto" text="Пауза / Авто" class="csm-button" />
+                                    <ui:Button name="BtnLiveFinish" text="До конца карты" class="csm-button csm-button--primary" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="MatchMapTabsRow" class="csm-row" style="margin-top: 8px;" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
+                            <ui:VisualElement class="csm-panel" style="width: 56%; margin-right: 14px;">
+                                <ui:Label text="СТАТИСТИКА КАРТЫ И РАУНДЫ" class="csm-title-md" />
+                                <ui:ScrollView name="MatchRoundsScroll" style="max-height: 95px; margin-bottom: 10px;" />
+                                <ui:VisualElement class="csm-table-row csm-table-header">
+                                    <ui:Label text="Игрок" style="width: 145px;" />
+                                    <ui:Label text="Role" style="width: 85px;" />
+                                    <ui:Label text="K-D" style="width: 65px;" />
+                                    <ui:Label text="A" style="width: 35px;" />
+                                    <ui:Label text="ADR" style="width: 55px;" />
+                                    <ui:Label text="KAST" style="width: 55px;" />
+                                    <ui:Label text="Rating" style="width: 55px;" />
+                                </ui:VisualElement>
+                                <ui:ScrollView name="MatchScoreboardScroll" style="flex-grow: 1;" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="csm-panel" style="width: 44%;">
+                                <ui:Label text="LIVE TEXT COMMENTARY &amp; ИСТОРИЯ" class="csm-title-md" />
+                                <ui:ScrollView name="MatchCommentaryScroll" style="flex-grow: 1;" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
