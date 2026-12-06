@@ -61,6 +61,7 @@ namespace CSManager.Presentation.UI
         private SliderInt _sliderTacticUtility;
         private TextField _inputTacticPresetName;
         private ScrollView _tacticPresetsScroll;
+        private TacticalBoardElement _tacticalBoard;
         private bool _suppressTacticCallbacks;
 
         // Staff
@@ -125,6 +126,14 @@ namespace CSManager.Presentation.UI
             _sliderTacticUtility = root.Q<SliderInt>("SliderTacticUtility");
             _inputTacticPresetName = root.Q<TextField>("InputTacticPresetName");
             _tacticPresetsScroll = root.Q<ScrollView>("TacticPresetsScroll");
+
+            VisualElement boardHost = root.Q<VisualElement>("TacticalBoardHost");
+            if (boardHost != null)
+            {
+                _tacticalBoard = new TacticalBoardElement();
+                _tacticalBoard.ZoneClicked += OnTacticalZoneClicked;
+                boardHost.Add(_tacticalBoard);
+            }
 
             _dropTacticCallT.choices = new List<string>(Enum.GetNames(typeof(TacticalCallT)));
             _dropTacticPistolT.choices = new List<string>(Enum.GetNames(typeof(TacticalCallT)));
@@ -447,6 +456,35 @@ namespace CSManager.Presentation.UI
             _sliderTacticAggression.value = cfg.Aggression;
             _sliderTacticUtility.value = cfg.UtilityPriority;
             _suppressTacticCallbacks = false;
+            _tacticalBoard?.SetData(MapGraphCatalog.GetMap(_dropTacticMap.value), cfg);
+        }
+
+        private void OnTacticalZoneClicked(MapZoneKind kind)
+        {
+            CampaignSession session = _host.ActiveSession;
+            Team myTeam = session?.GetPlayerMainTeam();
+            if (myTeam == null || string.IsNullOrEmpty(_dropTacticMap.value)) return;
+
+            MapTacticConfig cfg = TacticsService.GetMapTactic(myTeam, _dropTacticMap.value);
+            if (kind == MapZoneKind.SiteA || kind == MapZoneKind.ApproachA)
+            {
+                cfg.DefaultCallT = TacticalCallT.FastExecuteA;
+                cfg.DefaultCallCT = TacticalCallCT.StackASite;
+            }
+            else if (kind == MapZoneKind.SiteB || kind == MapZoneKind.ApproachB)
+            {
+                cfg.DefaultCallT = TacticalCallT.FastExecuteB;
+                cfg.DefaultCallCT = TacticalCallCT.StackBSite;
+            }
+            else if (kind == MapZoneKind.Mid || kind == MapZoneKind.Connector)
+            {
+                cfg.DefaultCallT = TacticalCallT.MidSplitA;
+                cfg.DefaultCallCT = TacticalCallCT.AggressiveMid;
+            }
+
+            LoadSelectedMapTactic();
+            _host.AutoSave();
+            _notify($"Тактика обновлена по схеме карты ({kind}): T={cfg.DefaultCallT}, CT={cfg.DefaultCallCT}");
         }
 
         private void SaveCurrentMapTactic()
@@ -464,6 +502,7 @@ namespace CSManager.Presentation.UI
             cfg.EconomyStyle = (EconomyDirective)_dropTacticEco.index;
             cfg.Aggression = _sliderTacticAggression.value;
             cfg.UtilityPriority = _sliderTacticUtility.value;
+            _tacticalBoard?.SetData(MapGraphCatalog.GetMap(_dropTacticMap.value), cfg);
             _host.AutoSave();
         }
 

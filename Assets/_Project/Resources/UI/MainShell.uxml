@@ -101,7 +101,7 @@
                     <ui:Button name="NavFinance" text="Finance &amp; Academy" class="csm-nav-btn" />
                     <ui:Button name="NavSocial" text="Social Media" class="csm-nav-btn" />
                     <ui:Button name="NavStaff" text="Staff" class="csm-nav-btn" />
-                    <ui:Button name="NavAnalytics" text="Analytics (Stage 8)" class="csm-nav-btn" />
+                    <ui:Button name="NavAnalytics" text="Analytics" class="csm-nav-btn" />
                     <ui:Button name="NavSaveLoad" text="Save / Load" class="csm-nav-btn" />
                 </ui:ScrollView>
 
@@ -244,6 +244,7 @@
                             <ui:DropdownField name="DropMatchFormat" label="Формат" class="csm-input" style="width: 200px; margin-bottom: 0; margin-right: 12px;" />
                             <ui:Button name="BtnMatchInstant" text="Instant Simulation" class="csm-button csm-button--primary" />
                             <ui:Button name="BtnMatchLive" text="Live Text Commentary" class="csm-button" />
+                            <ui:Button name="BtnMatchViewer2D" text="2D Match Viewer" class="csm-button" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="csm-panel csm-gap-sm">
@@ -256,6 +257,24 @@
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement name="MatchMapTabsRow" class="csm-row" style="margin-top: 8px;" />
+                        </ui:VisualElement>
+
+                        <!-- 2D Match Viewer Panel -->
+                        <ui:VisualElement name="PanelMatchViewer2D" class="csm-panel csm-gap-sm csm-hidden">
+                            <ui:VisualElement class="csm-row" style="justify-content: space-between; margin-bottom: 8px;">
+                                <ui:VisualElement class="csm-row">
+                                    <ui:Label name="ViewerRoundTimerLabel" text="Round 1  |  1:55" class="csm-badge csm-badge--accent" />
+                                    <ui:Label name="ViewerEconomyLabel" text="T: FullBuy vs CT: FullBuy" class="csm-badge csm-badge--ct" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="csm-row">
+                                    <ui:DropdownField name="DropViewerPov" label="POV" class="csm-input" style="width: 210px; margin-bottom: 0; margin-right: 8px;" />
+                                    <ui:Button name="BtnViewerPrevRound" text="&lt;&lt; Раунд" class="csm-button" />
+                                    <ui:Button name="BtnViewerPlayPause" text="Пауза / Старт" class="csm-button csm-button--primary" />
+                                    <ui:Button name="BtnViewerSpeed" text="1x" class="csm-button" />
+                                    <ui:Button name="BtnViewerNextRound" text="Раунд &gt;&gt;" class="csm-button" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="MatchViewerCanvasHost" style="min-height: 290px;" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
@@ -348,7 +367,9 @@
                                 <ui:TextField name="InputTacticPresetName" label="Имя пресета" value="Aggressive Default" class="csm-input" />
                                 <ui:Button name="BtnSaveTacticPreset" text="Сохранить стратегию в пресет" class="csm-button csm-button--primary" style="margin-top: 6px;" />
                             </ui:VisualElement>
-                            <ui:VisualElement class="csm-panel" style="width: 42%;">
+                            <ui:VisualElement class="csm-panel" style="width: 48%;">
+                                <ui:Label text="ИНТЕРАКТИВНАЯ СХЕМА КАРТЫ (КЛИК ПО ТОЧКЕ)" class="csm-title-md" />
+                                <ui:VisualElement name="TacticalBoardHost" style="min-height: 250px; margin-bottom: 10px;" />
                                 <ui:Label text="СОХРАНЁННЫЕ СТРАТЕГИИ" class="csm-title-md" />
                                 <ui:ScrollView name="TacticPresetsScroll" style="flex-grow: 1;" />
                             </ui:VisualElement>
@@ -417,6 +438,28 @@
                             <ui:VisualElement class="csm-panel" style="width: 58%;">
                                 <ui:Label text="ЛЕНТА СОЦИАЛЬНОЙ СЕТИ" class="csm-title-md" />
                                 <ui:ScrollView name="SocialFeedScroll" style="flex-grow: 1;" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- View: Analytics Center -->
+                    <ui:VisualElement name="ViewAnalytics" class="csm-grow csm-hidden">
+                        <ui:Label text="АНАЛИТИЧЕСКИЙ ЦЕНТР" class="csm-title-xl" />
+                        <ui:Label name="AnalyticsKpiBanner" text="" class="csm-badge csm-badge--ct" style="margin-bottom: 10px; align-self: flex-start;" />
+                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
+                            <ui:VisualElement class="csm-panel" style="width: 34%; margin-right: 12px;">
+                                <ui:ScrollView name="AnalyticsMapsScroll" style="flex-grow: 1;" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-panel" style="width: 35%; margin-right: 12px;">
+                                <ui:Label text="СРАВНЕНИЕ ИГРОКОВ" class="csm-title-md" />
+                                <ui:DropdownField name="DropComparePlayerA" label="Игрок A" class="csm-input" />
+                                <ui:DropdownField name="DropComparePlayerB" label="Игрок B" class="csm-input" />
+                                <ui:ScrollView name="AnalyticsCompareScroll" style="flex-grow: 1;" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-panel" style="width: 31%;">
+                                <ui:Label text="ДОСЬЕ НА СОПЕРНИКА" class="csm-title-md" />
+                                <ui:DropdownField name="DropAnalyticsOpponent" label="Команда" class="csm-input" />
+                                <ui:Label name="AnalyticsOpponentDossier" text="" class="csm-card" style="white-space: normal;" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>

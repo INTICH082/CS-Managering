@@ -107,6 +107,21 @@ namespace CSManager.Presentation.UI
         private ManagementViewsPresenter _managementPresenter;
         private CompetitionsViewPresenter _competitionsPresenter;
         private BusinessMediaPresenter _businessPresenter;
+        private AnalyticsViewPresenter _analyticsPresenter;
+
+        // 2D Match Viewer
+        private VisualElement _panelMatchViewer2D;
+        private Label _viewerRoundTimerLabel;
+        private Label _viewerEconomyLabel;
+        private DropdownField _dropViewerPov;
+        private Button _btnViewerSpeed;
+        private MatchViewer2DElement _matchViewer2D;
+        private bool _viewerModeActive;
+        private bool _viewerPlaying;
+        private int _viewerRoundIndex;
+        private float _viewerClockSeconds;
+        private float _viewerSpeed = 1f;
+        private IVisualElementScheduledItem _viewerTimerItem;
 
         // Menu Selection State
         private IReadOnlyList<EraPreset> _eraPresets;
@@ -232,6 +247,7 @@ namespace CSManager.Presentation.UI
             _views["Matches"] = root.Q<VisualElement>("ViewMatches");
             _views["Finance"] = root.Q<VisualElement>("ViewFinance");
             _views["Social"] = root.Q<VisualElement>("ViewSocial");
+            _views["Analytics"] = root.Q<VisualElement>("ViewAnalytics");
             _views["SaveLoad"] = root.Q<VisualElement>("ViewSaveLoad");
             _views["ModulePreview"] = root.Q<VisualElement>("ViewModulePreview");
 
@@ -248,9 +264,8 @@ namespace CSManager.Presentation.UI
             BindNav(root, "NavMatches", "Matches");
             BindNav(root, "NavFinance", "Finance");
             BindNav(root, "NavSocial", "Social");
+            BindNav(root, "NavAnalytics", "Analytics");
             BindNav(root, "NavSaveLoad", "SaveLoad");
-
-            BindUpcomingNav(root, "NavAnalytics", "Analytics Center", "Этап 8: HLTV/VRS тренды, статистика карт T/CT, сравнение игроков и отчёты.");
 
             _managementPresenter = new ManagementViewsPresenter(
                 serviceHost,
@@ -298,6 +313,9 @@ namespace CSManager.Presentation.UI
                 },
                 ShowToast);
             _businessPresenter.Bind(root);
+
+            _analyticsPresenter = new AnalyticsViewPresenter(serviceHost);
+            _analyticsPresenter.Bind(root);
 
             _dashEraSummary = root.Q<Label>("DashEraSummary");
             _dashMapPool = root.Q<Label>("DashMapPool");
@@ -349,11 +367,31 @@ namespace CSManager.Presentation.UI
             _matchScoreboardScroll = root.Q<ScrollView>("MatchScoreboardScroll");
             _matchCommentaryScroll = root.Q<ScrollView>("MatchCommentaryScroll");
 
-            root.Q<Button>("BtnMatchInstant").clicked += () => StartExhibitionMatch(liveMode: false);
-            root.Q<Button>("BtnMatchLive").clicked += () => StartExhibitionMatch(liveMode: true);
+            root.Q<Button>("BtnMatchInstant").clicked += () => StartExhibitionMatch(liveMode: false, viewer2d: false);
+            root.Q<Button>("BtnMatchLive").clicked += () => StartExhibitionMatch(liveMode: true, viewer2d: false);
+            root.Q<Button>("BtnMatchViewer2D").clicked += () => StartExhibitionMatch(liveMode: false, viewer2d: true);
             root.Q<Button>("BtnLiveNextRound").clicked += AdvanceLiveCommentaryRound;
             root.Q<Button>("BtnLiveToggleAuto").clicked += ToggleLiveAutoPlay;
             root.Q<Button>("BtnLiveFinish").clicked += FinishLiveCommentaryMap;
+
+            _panelMatchViewer2D = root.Q<VisualElement>("PanelMatchViewer2D");
+            _viewerRoundTimerLabel = root.Q<Label>("ViewerRoundTimerLabel");
+            _viewerEconomyLabel = root.Q<Label>("ViewerEconomyLabel");
+            _dropViewerPov = root.Q<DropdownField>("DropViewerPov");
+            _btnViewerSpeed = root.Q<Button>("BtnViewerSpeed");
+
+            VisualElement viewerHost = root.Q<VisualElement>("MatchViewerCanvasHost");
+            if (viewerHost != null)
+            {
+                _matchViewer2D = new MatchViewer2DElement();
+                viewerHost.Add(_matchViewer2D);
+            }
+
+            root.Q<Button>("BtnViewerPlayPause").clicked += ToggleViewer2DPlayPause;
+            root.Q<Button>("BtnViewerPrevRound").clicked += () => StepViewer2DRound(-1);
+            root.Q<Button>("BtnViewerNextRound").clicked += () => StepViewer2DRound(1);
+            _btnViewerSpeed.clicked += CycleViewer2DSpeed;
+            _dropViewerPov.RegisterValueChangedCallback(_ => RefreshViewer2DFrame());
         }
 
         private void BindNav(VisualElement root, string buttonName, string viewKey)
@@ -762,6 +800,7 @@ namespace CSManager.Presentation.UI
 
             _competitionsPresenter?.RefreshAll();
             _businessPresenter?.RefreshAll();
+            _analyticsPresenter?.RefreshAll();
             RefreshSquadView();
             RefreshMatchesView();
             _managementPresenter?.RefreshAll();
@@ -1182,7 +1221,7 @@ namespace CSManager.Presentation.UI
             }
         }
 
-        private void StartExhibitionMatch(bool liveMode)
+        private void StartExhibitionMatch(bool liveMode, bool viewer2d)
         {
             CampaignSession session = serviceHost.ActiveSession;
             if (session == null || _matchOpponentCandidates.Count == 0) return;
@@ -1198,10 +1237,12 @@ namespace CSManager.Presentation.UI
                 : (_dropMatchFormat.index == 2 ? SeriesFormat.Bo5 : SeriesFormat.Bo3);
 
             StopLiveTimer();
+            StopViewer2DTimer();
             _activeMatchResult = session.PlayMatchSeries(myTeam, opponent, fmt);
             _activeMapIndex = 0;
             _liveModeActive = liveMode;
             _liveAutoPlaying = liveMode;
+            _viewerModeActive = viewer2d;
 
             if (_activeMatchResult.Maps.Count > 0)
             {
@@ -1213,8 +1254,152 @@ namespace CSManager.Presentation.UI
 
             if (liveMode)
             {
+                _panelMatchViewer2D?.AddToClassList("csm-hidden");
                 StartLiveTimer();
             }
+            else if (viewer2d)
+            {
+                StartViewer2D();
+            }
+            else
+            {
+                _panelMatchViewer2D?.AddToClassList("csm-hidden");
+            }
+        }
+
+        private void StartViewer2D()
+        {
+            if (_activeMatchResult == null || _activeMatchResult.Maps.Count == 0 || _panelMatchViewer2D == null) return;
+
+            MapMatchResult map = _activeMatchResult.Maps[Mathf.Clamp(_activeMapIndex, 0, _activeMatchResult.Maps.Count - 1)];
+            _panelMatchViewer2D.RemoveFromClassList("csm-hidden");
+
+            var povChoices = new List<string> { "All (Broadcast)" };
+            for (int i = 0; i < map.PlayerStats.Count; i++)
+            {
+                povChoices.Add(map.PlayerStats[i].PlayerNickname);
+            }
+            _dropViewerPov.choices = povChoices;
+            _dropViewerPov.index = 0;
+
+            _viewerRoundIndex = 0;
+            _viewerClockSeconds = 0f;
+            _viewerPlaying = true;
+            _liveModeActive = true;
+            _liveRevealedRounds = 1;
+
+            StartViewer2DTimer();
+            RefreshViewer2DFrame();
+        }
+
+        private void StartViewer2DTimer()
+        {
+            StopViewer2DTimer();
+            if (_matchViewer2D == null) return;
+            _viewerPlaying = true;
+            _viewerTimerItem = _matchViewer2D.schedule.Execute(() =>
+            {
+                if (!_viewerPlaying || _activeMatchResult == null || _activeMapIndex >= _activeMatchResult.Maps.Count) return;
+
+                MapMatchResult map = _activeMatchResult.Maps[_activeMapIndex];
+                if (_viewerRoundIndex >= map.Rounds.Count)
+                {
+                    StopViewer2DTimer();
+                    return;
+                }
+
+                RoundRecord round = map.Rounds[_viewerRoundIndex];
+                float maxRoundSeconds = 10f;
+                for (int i = 0; i < round.Events.Count; i++)
+                {
+                    if (round.Events[i].RoundSecondsElapsed > maxRoundSeconds)
+                    {
+                        maxRoundSeconds = round.Events[i].RoundSecondsElapsed;
+                    }
+                }
+
+                _viewerClockSeconds += 1.6f * _viewerSpeed;
+                if (_viewerClockSeconds > maxRoundSeconds + 2.5f)
+                {
+                    if (_viewerRoundIndex + 1 < map.Rounds.Count)
+                    {
+                        _viewerRoundIndex++;
+                        _viewerClockSeconds = 0f;
+                        _liveRevealedRounds = _viewerRoundIndex + 1;
+                        RenderActiveMatch();
+                    }
+                    else
+                    {
+                        _viewerPlaying = false;
+                        StopViewer2DTimer();
+                    }
+                }
+
+                RefreshViewer2DFrame();
+            }).Every(100);
+        }
+
+        private void StopViewer2DTimer()
+        {
+            _viewerPlaying = false;
+            _viewerTimerItem?.Pause();
+            _viewerTimerItem = null;
+        }
+
+        private void ToggleViewer2DPlayPause()
+        {
+            if (!_viewerModeActive) return;
+            if (_viewerPlaying)
+            {
+                StopViewer2DTimer();
+            }
+            else
+            {
+                StartViewer2DTimer();
+            }
+        }
+
+        private void StepViewer2DRound(int delta)
+        {
+            if (_activeMatchResult == null || _activeMapIndex >= _activeMatchResult.Maps.Count) return;
+            MapMatchResult map = _activeMatchResult.Maps[_activeMapIndex];
+            _viewerRoundIndex = Mathf.Clamp(_viewerRoundIndex + delta, 0, Mathf.Max(0, map.Rounds.Count - 1));
+            _viewerClockSeconds = 0f;
+            _liveRevealedRounds = _viewerRoundIndex + 1;
+            RenderActiveMatch();
+            RefreshViewer2DFrame();
+        }
+
+        private void CycleViewer2DSpeed()
+        {
+            _viewerSpeed = _viewerSpeed < 1.5f ? 2f : (_viewerSpeed < 3f ? 4f : 1f);
+            if (_btnViewerSpeed != null)
+            {
+                _btnViewerSpeed.text = $"{_viewerSpeed:0}x";
+            }
+        }
+
+        private void RefreshViewer2DFrame()
+        {
+            if (_matchViewer2D == null || _activeMatchResult == null || _activeMapIndex >= _activeMatchResult.Maps.Count) return;
+
+            MapMatchResult mapRes = _activeMatchResult.Maps[_activeMapIndex];
+            if (_viewerRoundIndex < 0 || _viewerRoundIndex >= mapRes.Rounds.Count) return;
+
+            RoundRecord round = mapRes.Rounds[_viewerRoundIndex];
+            MapGraph graph = MapGraphCatalog.GetMap(mapRes.MapId);
+
+            string povId = null;
+            if (_dropViewerPov != null && _dropViewerPov.index > 0 && _dropViewerPov.index - 1 < mapRes.PlayerStats.Count)
+            {
+                povId = mapRes.PlayerStats[_dropViewerPov.index - 1].PlayerId;
+            }
+
+            int remaining = Mathf.Max(0, 115 - Mathf.RoundToInt(_viewerClockSeconds));
+            _viewerRoundTimerLabel.text = $"R{round.RoundNumber} ({round.TeamASide})  |  {remaining / 60}:{remaining % 60:D2}";
+            _viewerEconomyLabel.text = $"{_activeMatchResult.TeamAName}: {round.TeamABuy} (${round.TeamAStartMoney:N0}) vs {_activeMatchResult.TeamBName}: {round.TeamBBuy} (${round.TeamBStartMoney:N0})";
+
+            _matchViewer2D.SetFrame(graph, round, mapRes.PlayerStats, _activeMatchResult.TeamAId, _viewerClockSeconds, povId);
         }
 
         private void SelectMatchMap(int mapIndex)

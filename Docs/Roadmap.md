@@ -53,10 +53,10 @@
 - [x] [`MediaService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Media/MediaService.cs): публикации постов, интервью (3 тона), платные рекламные кампании, реакции аудитории, подписчики и привлекательность для спонсоров.
 - [x] UI экраны **Finance & Academy** и **Social Media** ([`BusinessMediaPresenter`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Presentation/UI/BusinessMediaPresenter.cs)), миграция `v6 -> v7` ([`WorldStateV6ToV7Migration`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Persistence/WorldStateMigrations.cs)) и 43/43 пройденных тестов ([`BusinessAndMediaTests`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Tests/EditMode/BusinessAndMediaTests.cs)).
 
-## Этап 8 — Advanced Features (2D Match Viewer, Тактический редактор, Аналитический центр — Следующий)
-- [ ] **2D Match Viewer** (миникарта сверху, позиции, киллфид, экономика, скорость/пауза/перемотка, POV игрока).
-- [ ] Интерактивный **Тактический редактор** (выходы, ротации, ретейки, раскид).
-- [ ] **Аналитический центр** (графики, таблицы, сравнение игроков, анализ соперника).
+## Этап 8 — Advanced Features (Завершён)
+- [x] **2D Match Viewer** ([`MatchViewer2DElement`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Presentation/UI/MatchViewer2DElement.cs)): векторный рендер карты сверху через `Painter2D` поверх [`MatchSimulationResult`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/MatchEngine/MatchResultModels.cs#L95-L108) — позиции 10 игроков, гранаты, линии убийств, бомба на плэнте, таймер раунда, экономика, скорость `1x/2x/4x`, пауза, перемотка раундов и **POV-фокус игрока**.
+- [x] **Интерактивный Тактический редактор** ([`TacticalBoardElement`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Presentation/UI/TacticalBoardElement.cs)): визуальная 2D-схема карты с путями выходов T, зонами раскида, позициями CT и кликом по точкам на доске.
+- [x] **Аналитический центр** ([`AnalyticsService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Analytics/AnalyticsService.cs), [`AnalyticsViewPresenter`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Presentation/UI/AnalyticsViewPresenter.cs)): KPI команды, маппул и комфорт карт, финансовый P&L тренд, сравнение 2 игроков по 14 параметрам и досье соперника с рекомендациями мап-вето (46/46 тестов пройдено, [`AnalyticsTests`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Tests/EditMode/AnalyticsTests.cs)).
 
-## Этап 9 — Polish
+## Этап 9 — Polish (Финальная полировка, баланс, UX и оптимизация — Следующий)
 - [ ] Анимации UI, полировка UX, финальный баланс экономик и эпох, оптимизация.
