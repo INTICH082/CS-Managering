@@ -126,4 +126,30 @@ namespace CSManager.Simulation.Persistence
             return _serializer.Serialize(state);
         }
     }
+
+    /// <summary>
+    /// Migrates Stage 4 (SchemaVersion = 4) WorldState saves to Stage 5 (SchemaVersion = 5).
+    /// </summary>
+    public sealed class WorldStateV4ToV5Migration : ISaveMigration
+    {
+        private readonly ISaveSerializer _serializer;
+
+        public int FromVersion => 4;
+        public int ToVersion => 5;
+
+        public WorldStateV4ToV5Migration(ISaveSerializer serializer)
+        {
+            _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        }
+
+        public string MigratePayload(string payloadJson)
+        {
+            WorldState state = _serializer.Deserialize<WorldState>(payloadJson);
+            state.SchemaVersion = 5;
+            var rng = SeededRandom.FromState(state.RngState != 0 ? state.RngState : (state.Seed != 0 ? state.Seed : 1UL));
+            Simulation.AI.AiWorldCoordinator.EnsureAllAiProfiles(state, rng);
+            state.RngState = rng.State;
+            return _serializer.Serialize(state);
+        }
+    }
 }

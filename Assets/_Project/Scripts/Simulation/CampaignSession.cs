@@ -7,6 +7,7 @@ using CSManager.Domain.MatchEngine;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
+using CSManager.Simulation.AI;
 using CSManager.Simulation.MatchEngine;
 using CSManager.Simulation.Players;
 using CSManager.Simulation.Training;
@@ -210,11 +211,13 @@ namespace CSManager.Simulation
 
         private bool OnDaySimulatedInternal(GameDate date, IReadOnlyList<CalendarEvent> dayEvents)
         {
-            TrainingService.ProcessDailyTraining(_state, date, _rng);
-            PlayerProgressionService.ProcessDay(_state, date, _rng);
-            TransferService.ProcessDailyTransfersAndScouting(_state, date);
-
             IReadOnlyList<TimelineMilestone> firedMilestones = _timeline.EvaluateDate(date);
+            if (firedMilestones.Count > 0)
+            {
+                _state.ActiveRuleset = _timeline.CurrentRuleset.Clone();
+                _state.TriggeredMilestoneIds = new List<string>(_timeline.TriggeredMilestoneIds);
+            }
+
             for (int i = 0; i < firedMilestones.Count; i++)
             {
                 TimelineMilestone milestone = firedMilestones[i];
@@ -228,6 +231,11 @@ namespace CSManager.Simulation
                     RelatedOrgId = string.Empty
                 });
             }
+
+            TrainingService.ProcessDailyTraining(_state, date, _rng);
+            PlayerProgressionService.ProcessDay(_state, date, _rng);
+            TransferService.ProcessDailyTransfersAndScouting(_state, date);
+            AiWorldCoordinator.ProcessDay(_state, date, _rng);
 
             // Record major scheduled events in the news feed when they arrive
             for (int i = 0; i < dayEvents.Count; i++)

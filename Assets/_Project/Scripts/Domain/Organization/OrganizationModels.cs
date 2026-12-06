@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CSManager.Core.Time;
+using CSManager.Domain.AI;
 using CSManager.Domain.Common;
 using CSManager.Domain.Players;
 using CSManager.Domain.Tactics;
@@ -41,6 +42,7 @@ namespace CSManager.Domain.Organization
         public int Reputation { get; set; } // 0..1000
         public int FanBase { get; set; }
         public bool IsPlayerControlled { get; set; }
+        public AiOrganizationProfile AiProfile { get; set; }
         public List<string> TeamIds { get; set; } = new List<string>();
         public List<string> StaffIds { get; set; } = new List<string>();
         public List<ScoutedPlayerReport> ScoutReports { get; set; } = new List<ScoutedPlayerReport>();

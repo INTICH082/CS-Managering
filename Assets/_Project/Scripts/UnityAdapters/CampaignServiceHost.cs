@@ -45,7 +45,8 @@ namespace CSManager.UnityAdapters
                 {
                     new WorldStateV1ToV2Migration(serializer),
                     new WorldStateV2ToV3Migration(serializer),
-                    new WorldStateV3ToV4Migration(serializer)
+                    new WorldStateV3ToV4Migration(serializer),
+                    new WorldStateV4ToV5Migration(serializer)
                 });
             _saveRepository = new LocalFileSaveRepository(SavesDirectory, serializer, migrations);
         }

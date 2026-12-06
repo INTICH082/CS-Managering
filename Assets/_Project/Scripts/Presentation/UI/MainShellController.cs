@@ -924,6 +924,20 @@ namespace CSManager.Presentation.UI
                 $"Effective Rating: {eval.EffectiveRating:F1}  |  Avg: {eval.AverageStarterRating:F1}  |  " +
                 $"Synergy: {targetTeam.TeamSynergy:F0}%  |  IGL: {(eval.HasIgl ? "Yes" : "MISSING")}  |  AWP: {(eval.HasAwper ? "Yes" : "MISSING")}";
 
+            if (!isOwnTeam)
+            {
+                Organization rivalOrg = session.State.Organizations.Find(o => string.Equals(o.Id, targetTeam.OrganizationId, StringComparison.Ordinal));
+                if (rivalOrg?.AiProfile != null)
+                {
+                    var aiCard = new Label(
+                        $"AI Стратегия: {rivalOrg.AiProfile.Goal}  |  Трансферы: {rivalOrg.AiProfile.TransferPolicy}  |  Финансы: {rivalOrg.AiProfile.FinancialStrategy}\n" +
+                        $"Уверенность в составе: {rivalOrg.AiProfile.RosterConfidence:F0}%  |  Бюджет: ${rivalOrg.Balance:N0}");
+                    aiCard.AddToClassList("csm-card");
+                    aiCard.style.whiteSpace = WhiteSpace.Normal;
+                    _squadListScroll.Add(aiCard);
+                }
+            }
+
             List<Player> players = TeamRosterService.GetTeamPlayers(session.State, targetTeam.Id);
             for (int i = 0; i < players.Count; i++)
             {

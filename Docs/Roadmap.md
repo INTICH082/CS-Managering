@@ -36,12 +36,12 @@
 - [x] **Трансферный рынок и скаутинг:** [`TransferModels.cs`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/Transfers/TransferModels.cs) + [`TransferService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Transfers/TransferService.cs) — скаутинг с туманом войны, подписание свободных агентов, выкупы/покупки, аренды с автовозвратом, продление/расторжение контрактов и трансферные слухи.
 - [x] UI экраны **Transfers & Scouting**, **Training**, **Tactics**, **Staff** ([`ManagementViewsPresenter`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Presentation/UI/ManagementViewsPresenter.cs)), миграция `v3 -> v4` ([`WorldStateV3ToV4Migration`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Persistence/WorldStateMigrations.cs)) и 30/30 пройденных тестов ([`ManagementSystemsTests`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Tests/EditMode/ManagementSystemsTests.cs)).
 
-## Этап 5 — AI World (Самостоятельный киберспортивный мир — Следующий)
-- [ ] Utility AI организаций, спортивная/финансовая политика, память решений.
-- [ ] Самостоятельные трансферы, смена тренеров и развитие талантов в AI-командах.
-- [ ] Тест-симуляция мира на 3–5 игровых сезонов.
+## Этап 5 — AI World (Завершён)
+- [x] Профили AI-организаций ([`AiOrgModels.cs`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/AI/AiOrgModels.cs), [`AiProfileFactory`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/AI/AiProfileFactory.cs)): спортивные цели (`WinMajor`, `ReachTop10`, `EstablishTop30`, `DevelopAndSell`, `SurviveFinancially`), трансферная политика (`BuySuperstars`, `DevelopYouth`, `MoneyballValue`, `RegionalCore`), финансовая стратегия и память прошлых решений.
+- [x] Координатор живого мира [`AiWorldCoordinator`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/AI/AiWorldCoordinator.cs): ежемесячная экономика AI, фоновые LOD Tier 2 матчи сцены, экстренное закрытие 5-ок, Utility AI трансферы/смены тренеров с 45-дневной оценкой последствий и адаптацией, пополнение пула свободных агентов и историческое расширение числа команд при смене эпох.
+- [x] Отображение AI-стратегии при инспекции соперников, миграция `v4 -> v5` ([`WorldStateV4ToV5Migration`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Persistence/WorldStateMigrations.cs)) и 3-летний стресс-тест 300-командной сцены (35/35 тестов пройдено, [`AiWorldTests`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Tests/EditMode/AiWorldTests.cs)).
 
-## Этап 6 — Competitions & Rankings
+## Этап 6 — Competitions & Rankings (Следующий)
 - [ ] Турнирные форматы: Single/Double Elimination, Swiss, Round Robin, Groups+Playoffs.
 - [ ] Цикл квалификаций, LAN-ивентов и Major-турниров.
 - [ ] Двойной рейтинг: `HLTV-style` + `VRS-style` (активируемый календарной вехой).

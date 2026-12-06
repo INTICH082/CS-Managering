@@ -6,6 +6,7 @@ using CSManager.Domain.Common;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
+using CSManager.Simulation.AI;
 using CSManager.Simulation.Players;
 using CSManager.Simulation.Staff;
 
@@ -185,9 +186,10 @@ namespace CSManager.Simulation
                 seq++;
             }
 
-            // 4. Populate historical + procedural players and staff for every team and the market
+            // 4. Populate historical + procedural players, staff, and AI profiles for every org
             PlayerWorldSeeder.PopulateInitialWorldPlayers(state, startDate, rng);
             StaffService.PopulateInitialStaff(state, rng);
+            AiWorldCoordinator.EnsureAllAiProfiles(state, rng);
 
             // 5. Add initial welcome news and first scheduled calendar milestones
             state.NewsFeed.Add(new NewsItem
