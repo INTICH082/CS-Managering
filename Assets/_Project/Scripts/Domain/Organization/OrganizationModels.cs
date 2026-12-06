@@ -1,0 +1,76 @@
+using System.Collections.Generic;
+using CSManager.Core.Time;
+using CSManager.Domain.Common;
+
+namespace CSManager.Domain.Organization
+{
+    public enum TeamTier
+    {
+        Tier1 = 1,
+        Tier2 = 2,
+        Tier3 = 3,
+        Amateur = 4
+    }
+
+    public enum NewsCategory
+    {
+        World = 0,
+        EraMilestone = 1,
+        Organization = 2,
+        Transfer = 3,
+        Tournament = 4
+    }
+
+    public sealed class Organization
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Tag { get; set; }
+        public string InspiredBy { get; set; }
+        public EsportsRegion Region { get; set; }
+        public string CountryCode { get; set; }
+        public string FoundedDateIso { get; set; }
+        public string LogoPresetId { get; set; }
+        public BrandColors Colors { get; set; } = new BrandColors();
+
+        public double Balance { get; set; }
+        public int Reputation { get; set; } // 0..1000
+        public int FanBase { get; set; }
+        public bool IsPlayerControlled { get; set; }
+        public List<string> TeamIds { get; set; } = new List<string>();
+    }
+
+    public sealed class Team
+    {
+        public string Id { get; set; }
+        public string OrganizationId { get; set; }
+        public string Name { get; set; }
+        public string Tag { get; set; }
+        public string InspiredBy { get; set; }
+        public EsportsRegion Region { get; set; }
+        public TeamTier Tier { get; set; }
+        public double HltvPoints { get; set; }
+        public double VrsPoints { get; set; }
+        public bool IsAcademy { get; set; }
+    }
+
+    public sealed class NewsItem
+    {
+        public string Id { get; set; }
+        public string DateIso { get; set; }
+        public NewsCategory Category { get; set; }
+        public string Headline { get; set; }
+        public string Body { get; set; }
+        public string RelatedOrgId { get; set; }
+    }
+
+    public sealed class ScheduledEventRecord
+    {
+        public string Id { get; set; }
+        public string DateIso { get; set; }
+        public CalendarEventCategory Category { get; set; }
+        public string Title { get; set; }
+        public string ReferenceId { get; set; }
+        public bool InterruptsFastForward { get; set; }
+    }
+}

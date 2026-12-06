@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using CSManager.Core.Events;
+using CSManager.Core.Random;
+using CSManager.Core.Time;
+using CSManager.Domain.Organization;
+using CSManager.Domain.Timeline;
+using CSManager.Domain.World;
+
+namespace CSManager.Simulation
+{
+    /// <summary>
+    /// Active campaign runtime orchestrator.
+    /// Coordinates calendar progression, historical milestones, news generation, and state snapshots.
+    /// </summary>
+    public sealed class CampaignSession
+    {
+        private readonly WorldState _state;
+        private readonly SeededRandom _rng;
+        private readonly DomainEventBus _eventBus;
+        private readonly GameCalendar _calendar;
+        private readonly TimelineService _timeline;
+
+        public WorldState State => _state;
+        public IDomainEventBus EventBus => _eventBus;
+        public GameCalendar Calendar => _calendar;
+        public EraRuleset CurrentRuleset => _timeline.CurrentRuleset;
+        public GameDate CurrentDate => _calendar.CurrentDate;
+
+        private CampaignSession(WorldState state, bool restoreTriggeredMilestones)
+        {
+            _state = state ?? throw new ArgumentNullException(nameof(state));
+            _eventBus = new DomainEventBus();
+            _rng = SeededRandom.FromState(state.RngState != 0 ? state.RngState : (state.Seed != 0 ? state.Seed : 1UL));
+
+            GameDate currentDate = GameDate.Parse(state.CurrentDateIso);
+            _calendar = new GameCalendar(currentDate, _eventBus);
+
+            if (state.ScheduledEvents != null)
+            {
+                for (int i = 0; i < state.ScheduledEvents.Count; i++)
+                {
+                    ScheduledEventRecord rec = state.ScheduledEvents[i];
+                    GameDate evtDate = GameDate.Parse(rec.DateIso);
+                    if (evtDate >= currentDate)
+                    {
+                        _calendar.ScheduleEvent(new CalendarEvent(
+                            rec.Id,
+                            evtDate,
+                            rec.Category,
+                            rec.Title,
+                            rec.InterruptsFastForward,
+                            rec.ReferenceId));
+                    }
+                }
+            }
+
+            EraRuleset baseRuleset = state.ActiveRuleset != null
+                ? state.ActiveRuleset
+                : HistoricalTimelineCatalog.CreateBase2012Ruleset();
+
+            _timeline = new TimelineService(
+                baseRuleset,
+                HistoricalTimelineCatalog.GetGlobalMilestones(),
+                currentDate,
+                _eventBus,
+                restoreTriggeredMilestones ? state.TriggeredMilestoneIds : null);
+        }
+
+        public static CampaignSession CreateNew(CampaignCreateConfig config)
+        {
+            WorldState initialState = CampaignFactory.CreateNewCampaign(config);
+            return new CampaignSession(initialState, restoreTriggeredMilestones: true);
+        }
+
+        public static CampaignSession LoadFromState(WorldState savedState)
+        {
+            return new CampaignSession(savedState, restoreTriggeredMilestones: true);
+        }
+
+        public Organization GetPlayerOrganization()
+        {
+            for (int i = 0; i < _state.Organizations.Count; i++)
+            {
+                if (string.Equals(_state.Organizations[i].Id, _state.PlayerOrgId, StringComparison.Ordinal))
+                {
+                    return _state.Organizations[i];
+                }
+            }
+
+            return null;
+        }
+
+        public IReadOnlyList<CalendarEvent> AdvanceOneDay()
+        {
+            return _calendar.AdvanceOneDay(OnDaySimulated);
+        }
+
+        public FastForwardResult FastForwardDays(int days, bool respectInterruptingEvents = true)
+        {
+            if (days <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(days));
+            }
+
+            return FastForwardTo(CurrentDate.AddDays(days), respectInterruptingEvents);
+        }
+
+        public FastForwardResult FastForwardTo(GameDate targetDate, bool respectInterruptingEvents = true)
+        {
+            bool milestoneFiredThisDay = false;
+
+            FastForwardResult result = _calendar.FastForwardTo(
+                targetDate,
+                (date, events) =>
+                {
+                    milestoneFiredThisDay = OnDaySimulatedInternal(date, events);
+                },
+                (date, events) => respectInterruptingEvents && milestoneFiredThisDay,
+                respectInterruptingEvents);
+
+            SyncRuntimeToState();
+            return result;
+        }
+
+        public FastForwardResult FastForwardToNextEvent(int maxSearchDays = 90)
+        {
+            IReadOnlyList<CalendarEvent> upcoming = _calendar.GetUpcomingEvents(maxSearchDays);
+            for (int i = 0; i < upcoming.Count; i++)
+            {
+                if (upcoming[i].InterruptsFastForward && upcoming[i].Date > CurrentDate)
+                {
+                    return FastForwardTo(upcoming[i].Date, respectInterruptingEvents: true);
+                }
+            }
+
+            return FastForwardDays(7, respectInterruptingEvents: true);
+        }
+
+        /// <summary>
+        /// Synchronizes mutable runtime subsystems back into WorldState before saving.
+        /// </summary>
+        public WorldState ExportWorldState()
+        {
+            SyncRuntimeToState();
+            return _state;
+        }
+
+        private void OnDaySimulated(GameDate date, IReadOnlyList<CalendarEvent> dayEvents)
+        {
+            OnDaySimulatedInternal(date, dayEvents);
+            SyncRuntimeToState();
+        }
+
+        private bool OnDaySimulatedInternal(GameDate date, IReadOnlyList<CalendarEvent> dayEvents)
+        {
+            IReadOnlyList<TimelineMilestone> firedMilestones = _timeline.EvaluateDate(date);
+            for (int i = 0; i < firedMilestones.Count; i++)
+            {
+                TimelineMilestone milestone = firedMilestones[i];
+                _state.NewsFeed.Insert(0, new NewsItem
+                {
+                    Id = "news_ms_" + milestone.Id,
+                    DateIso = date.ToIsoString(),
+                    Category = NewsCategory.EraMilestone,
+                    Headline = milestone.Title,
+                    Body = milestone.Description,
+                    RelatedOrgId = string.Empty
+                });
+            }
+
+            // Record major scheduled events in the news feed when they arrive
+            for (int i = 0; i < dayEvents.Count; i++)
+            {
+                CalendarEvent evt = dayEvents[i];
+                if (evt.Category == CalendarEventCategory.General ||
+                    evt.Category == CalendarEventCategory.TournamentStart)
+                {
+                    _state.NewsFeed.Insert(0, new NewsItem
+                    {
+                        Id = "news_evt_" + evt.Id,
+                        DateIso = date.ToIsoString(),
+                        Category = NewsCategory.Organization,
+                        Headline = evt.Title,
+                        Body = $"Scheduled event triggered on {date.ToIsoString()}.",
+                        RelatedOrgId = evt.ReferenceId
+                    });
+                }
+            }
+
+            return firedMilestones.Count > 0;
+        }
+
+        private void SyncRuntimeToState()
+        {
+            _state.CurrentDateIso = _calendar.CurrentDate.ToIsoString();
+            _state.RngState = _rng.State;
+            _state.ActiveRuleset = _timeline.CurrentRuleset.Clone();
+            _state.TriggeredMilestoneIds = new List<string>(_timeline.TriggeredMilestoneIds);
+
+            // Persist all remaining future events from calendar
+            IReadOnlyList<CalendarEvent> remaining = _calendar.GetUpcomingEvents(3650);
+            _state.ScheduledEvents.Clear();
+            for (int i = 0; i < remaining.Count; i++)
+            {
+                CalendarEvent e = remaining[i];
+                _state.ScheduledEvents.Add(new ScheduledEventRecord
+                {
+                    Id = e.Id,
+                    DateIso = e.Date.ToIsoString(),
+                    Category = e.Category,
+                    Title = e.Title,
+                    ReferenceId = e.ReferenceId,
+                    InterruptsFastForward = e.InterruptsFastForward
+                });
+            }
+        }
+    }
+}

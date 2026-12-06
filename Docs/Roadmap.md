@@ -8,14 +8,14 @@
 - [x] Базовый `Core`: `EntityIds`, `GameDate`, `SeededRandom`, `DomainEventBus`, `GameCalendar` (с поддержкой перемотки дат), `EraRuleset` + `TimelineService` (исторические вехи: MR15 -> CS2/MR12 -> VRS), `SaveMigrationPipeline`.
 - [x] Набор `EditMode` NUnit-тестов для всего слоя `Core` и `Domain.Timeline` (12/12 тестов пройдено).
 
-## Этап 1 — Foundation (Каркас игры и базовый UI — Следующий)
-- [ ] Сцены `Boot`, `MainMenu`, `Campaign`.
-- [ ] Тема Dark UI в UI Toolkit (`DarkTheme.uss`, дизайн-токены, кастомизируемые стили и шрифты).
-- [ ] Создание/загрузка кампании: выбор стартовой эпохи (2012..2025+), Режим A (существующая орг) / Режим B (создание своей орг).
-- [ ] Экран `Dashboard` + интерактивный виджет `Calendar` с кнопками `+1 день` и `Перемотать до события/даты`.
-- [ ] Реальный `JsonSaveSerializer` и автосохранения.
+## Этап 1 — Foundation (Завершён)
+- [x] Реальный JSON-сериализатор (`DataContractJsonSaveSerializer`) и атомарное файловое хранилище (`LocalFileSaveRepository`) с автосохранениями и списком слотов.
+- [x] Базовые модели мира (`WorldState`, `Organization`, `Team`, `NewsItem`, `HistoricalOrgCatalog` с `InspiredBy` и годами активности).
+- [x] `CampaignFactory` и `CampaignSession`: старт в любой эпохе (2012..2025+, масштаб от ~60 до 300 команд), Режим A / Режим B, шаг `+1 день`, перемотка на заданную дату или до события с автопаузой на исторических вехах.
+- [x] UI Toolkit оболочка (`MainShell.uxml`, `DarkTheme.uss`, `MainShellController`, `GameEntryPoint`) с авто-запуском в Play Mode.
+- [x] Интеграционные тесты (`CampaignAndSaveIntegrationTests`) и проверка компиляции всех Unity-скриптов (0 ошибок, 0 предупреждений).
 
-## Этап 2 — Players, Teams & Historical World Database
+## Этап 2 — Players, Teams & Historical World Database (Следующий)
 - [ ] Модели `Player` (13+8 статов, 6 ролей, контракт, возраст, потенциал), `Team`, `Organization` (с полем `InspiredBy`).
 - [ ] Система развития, тренировочного прогресса, усталости, морали и индивидуального старения.
 - [ ] Генератор стартовых снэпшотов мира под каждую эпоху (от ~50–80 команд в 2012 до ~300 в 2020+) + пул будущих исторических талантов и регенов.
