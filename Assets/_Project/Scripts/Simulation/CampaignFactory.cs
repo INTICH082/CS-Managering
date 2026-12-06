@@ -199,11 +199,12 @@ namespace CSManager.Simulation
                 seq++;
             }
 
-            // 4. Populate historical + procedural players, staff, AI profiles, and initial tournament schedule
+            // 4. Populate historical + procedural players, staff, AI profiles, initial tournament schedule, and HLTV/VRS rankings
             PlayerWorldSeeder.PopulateInitialWorldPlayers(state, startDate, rng);
             StaffService.PopulateInitialStaff(state, rng);
             AiWorldCoordinator.EnsureAllAiProfiles(state, rng);
             TournamentCoordinator.EnsureSeasonSchedule(state, startDate, null, rng);
+            RankingService.SeedInitialHistoryAndCalculate(state, startDate);
 
             Organization playerOrg = state.Organizations.Find(o => o.Id == state.PlayerOrgId);
             if (playerOrg != null)

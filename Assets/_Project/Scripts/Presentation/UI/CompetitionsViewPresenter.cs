@@ -456,6 +456,13 @@ namespace CSManager.Presentation.UI
                 UiFonts.ApplyMono(hltvLbl, bold: true);
                 UiFonts.ApplyMono(vrsLbl);
 
+                string breakdownTip =
+                    $"HLTV ({t.HltvPoints:F1} / 1000): Ach {t.HltvAchievementsPts:F0} + Form {t.HltvFormPts:F0} + LAN {t.HltvLanPts:F0}  (Core {(t.HltvRosterRetention * 100f):F0}%)" +
+                    (rules.HasVrsRanking
+                        ? $"\nVRS ({t.VrsPoints:F1}): Bounty {t.VrsBountyOfferedPts:F0} + Collected {t.VrsBountyCollectedPts:F0} + Net {t.VrsOpponentNetworkPts:F0} + LAN {t.VrsLanWinsPts:F0} + H2H {t.VrsH2HAdjustmentPts:+0.#;-0.#;0}"
+                        : "\nVRS activates in 2025.");
+                _overlay.BindTooltip(row, breakdownTip, isLocKey: false, titleKeyOrText: $"[{t.Tag}] {t.Name}");
+
                 row.Add(rankLbl);
                 row.Add(teamCell);
                 row.Add(protoLbl);

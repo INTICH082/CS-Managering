@@ -26,9 +26,25 @@ namespace CSManager.Domain.Players
     /// Curated database of 175+ recognizable historical CS:GO/CS2 pros, champions, and wonderkids (2012..2026).
     /// Players with DebutYear <= CampaignStartYear spawn immediately; later talents emerge on schedule.
     /// </summary>
-    public static class HistoricalPlayerCatalog
+    public static partial class HistoricalPlayerCatalog
     {
+        private static IReadOnlyList<HistoricalPlayerTemplate> _cachedAll;
+
         public static IReadOnlyList<HistoricalPlayerTemplate> GetAllTemplates()
+        {
+            if (_cachedAll != null) return _cachedAll;
+
+            var list = new List<HistoricalPlayerTemplate>(650);
+            list.AddRange(GetCoreTemplates());
+            AddEuropePlayers(list);
+            AddCisPlayers(list);
+            AddAmericasAndApacPlayers(list);
+            AddExtendedPlayers(list);
+            _cachedAll = list;
+            return _cachedAll;
+        }
+
+        private static HistoricalPlayerTemplate[] GetCoreTemplates()
         {
             return new[]
             {

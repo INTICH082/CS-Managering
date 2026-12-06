@@ -139,7 +139,8 @@ namespace CSManager.Tests.EditMode
                     new WorldStateV3ToV4Migration(serializer),
                     new WorldStateV4ToV5Migration(serializer),
                     new WorldStateV5ToV6Migration(serializer),
-                    new WorldStateV6ToV7Migration(serializer)
+                    new WorldStateV6ToV7Migration(serializer),
+                    new WorldStateV7ToV8Migration(serializer)
                 });
 
             SaveEnvelope upgraded = pipeline.MigrateToCurrent(new SaveEnvelope
@@ -149,8 +150,9 @@ namespace CSManager.Tests.EditMode
             });
 
             WorldState migrated = serializer.Deserialize<WorldState>(upgraded.PayloadJson);
-            Assert.AreEqual(7, upgraded.SchemaVersion);
+            Assert.AreEqual(WorldState.CurrentSchemaVersion, upgraded.SchemaVersion);
             Assert.NotNull(migrated.SocialFeed);
+            Assert.NotNull(migrated.RankingMatchLog);
             Assert.NotNull(migrated.Organizations[0].Infrastructure);
             Assert.NotNull(migrated.Organizations[0].Sponsors);
             Assert.NotNull(migrated.Organizations[0].Media);

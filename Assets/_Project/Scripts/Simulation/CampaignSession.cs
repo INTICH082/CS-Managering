@@ -126,17 +126,11 @@ namespace CSManager.Simulation
                 _state.RecentMatches.RemoveRange(100, _state.RecentMatches.Count - 100);
             }
 
-            // Modest ranking update based on result
+            // Update HLTV & VRS rankings via dedicated formula service
             bool aWon = string.Equals(result.WinnerTeamId, teamA.Id, StringComparison.Ordinal);
             Team winner = aWon ? teamA : teamB;
             Team loser = aWon ? teamB : teamA;
-            winner.HltvPoints = Math.Min(1000.0, winner.HltvPoints + 14.0);
-            loser.HltvPoints = Math.Max(5.0, loser.HltvPoints - 9.0);
-            if (_timeline.CurrentRuleset.HasVrsRanking)
-            {
-                winner.VrsPoints = Math.Min(2000.0, winner.VrsPoints + 25.0);
-                loser.VrsPoints = Math.Max(50.0, loser.VrsPoints - 15.0);
-            }
+            RankingService.RecordMatch(_state, CurrentDate, winner, loser, isLan: false, TournamentTier.OnlineLeague, prizePool: 0, recalculateNow: true);
 
             _state.NewsFeed.Insert(0, new NewsItem
             {
@@ -249,6 +243,12 @@ namespace CSManager.Simulation
             AiWorldCoordinator.ProcessDay(_state, date, _rng);
             TournamentCoordinator.ProcessDay(_state, date, _calendar, _rng);
             FinanceService.ProcessDay(_state, date, _rng);
+
+            // Weekly Monday HLTV/VRS ranking recalculation (and immediate recalculation on milestone shifts)
+            if (date.DayOfWeek == DayOfWeek.Monday || firedMilestones.Count > 0)
+            {
+                RankingService.RecalculateAll(_state, date);
+            }
 
             if (date.Day == 1)
             {

@@ -31,8 +31,13 @@ namespace CSManager.Tests.EditMode
         [Test]
         public void HistoricalPlayerCatalog_HasUniqueIdsValidDatesAndAllRoles()
         {
+            IReadOnlyList<HistoricalOrgTemplate> orgs = HistoricalOrgCatalog.GetAllTemplates();
+            var orgIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (HistoricalOrgTemplate o in orgs) orgIds.Add(o.TemplateId);
+
             IReadOnlyList<HistoricalPlayerTemplate> players = HistoricalPlayerCatalog.GetAllTemplates();
-            Assert.GreaterOrEqual(players.Count, 150);
+            Assert.GreaterOrEqual(players.Count, 500, "Player database must contain 500+ historical pros.");
+            Assert.LessOrEqual(players.Count, 700, "Player database should stay within 500-700 curated pros.");
 
             var ids = new HashSet<string>(StringComparer.Ordinal);
             var rolesSeen = new HashSet<PlayerRole>();
@@ -40,6 +45,10 @@ namespace CSManager.Tests.EditMode
             {
                 Assert.IsTrue(ids.Add(p.TemplateId), $"Duplicate player id: {p.TemplateId}");
                 Assert.IsTrue(GameDate.TryParse(p.BirthDateIso, out _), $"Invalid birth date for {p.TemplateId}");
+                if (!string.IsNullOrEmpty(p.PreferredOrgTemplateId))
+                {
+                    Assert.IsTrue(orgIds.Contains(p.PreferredOrgTemplateId), $"Unknown org '{p.PreferredOrgTemplateId}' on {p.TemplateId}");
+                }
                 rolesSeen.Add(p.PrimaryRole);
             }
 

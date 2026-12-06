@@ -223,4 +223,41 @@ namespace CSManager.Simulation.Persistence
             return _serializer.Serialize(state);
         }
     }
+
+    /// <summary>
+    /// Migrates Stage 7 (SchemaVersion = 7) WorldState saves to Stage 8 (SchemaVersion = 8)
+    /// adding HLTV/VRS ranking event/match logs and team 3-man core tracking.
+    /// </summary>
+    public sealed class WorldStateV7ToV8Migration : ISaveMigration
+    {
+        private readonly ISaveSerializer _serializer;
+
+        public int FromVersion => 7;
+        public int ToVersion => 8;
+
+        public WorldStateV7ToV8Migration(ISaveSerializer serializer)
+        {
+            _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        }
+
+        public string MigratePayload(string payloadJson)
+        {
+            WorldState state = _serializer.Deserialize<WorldState>(payloadJson);
+            state.SchemaVersion = 8;
+            if (state.RankingMatchLog == null) state.RankingMatchLog = new List<Domain.Competitions.RankingMatchEntry>();
+            if (state.RankingEventLog == null) state.RankingEventLog = new List<Domain.Competitions.RankingEventResultEntry>();
+
+            if (state.Teams != null)
+            {
+                for (int i = 0; i < state.Teams.Count; i++)
+                {
+                    var t = state.Teams[i];
+                    if (t.LastRankCorePlayerIds == null) t.LastRankCorePlayerIds = new List<string>();
+                    if (t.HltvRosterRetention <= 0f) t.HltvRosterRetention = 1.0f;
+                }
+            }
+
+            return _serializer.Serialize(state);
+        }
+    }
 }

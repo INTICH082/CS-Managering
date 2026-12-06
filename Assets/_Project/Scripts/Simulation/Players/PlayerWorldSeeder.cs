@@ -68,9 +68,17 @@ namespace CSManager.Simulation.Players
                     {
                         AddPlayerToTeam(player, preferredTeam, tpl.PrimaryRole, RosterStatus.Starter, startDate, state, rng);
                     }
-                    else if (preferredTeam.RosterPlayerIds.Count < 6 && preferredTeam.Tier <= TeamTier.Tier2)
+                    else
                     {
-                        AddPlayerToTeam(player, preferredTeam, tpl.PrimaryRole, RosterStatus.Bench, startDate, state, rng);
+                        bool needsIgl = (tpl.PrimaryRole == PlayerRole.IGL || tpl.SecondaryRole == PlayerRole.IGL) &&
+                                        !preferredTeam.StarterSlots.Exists(s => s.AssignedRole == PlayerRole.IGL);
+                        bool needsAwp = (tpl.PrimaryRole == PlayerRole.AWPer || tpl.SecondaryRole == PlayerRole.AWPer) &&
+                                        !preferredTeam.StarterSlots.Exists(s => s.AssignedRole == PlayerRole.AWPer);
+
+                        if (needsIgl || needsAwp || (preferredTeam.RosterPlayerIds.Count < 6 && preferredTeam.Tier <= TeamTier.Tier2))
+                        {
+                            AddPlayerToTeam(player, preferredTeam, tpl.PrimaryRole, RosterStatus.Bench, startDate, state, rng);
+                        }
                     }
                 }
 
@@ -245,7 +253,22 @@ namespace CSManager.Simulation.Players
                     }
                 }
 
-                if (benchCandidate == null) continue;
+                if (benchCandidate == null)
+                {
+                    // Fallback: check if an existing non-essential starter has secondary proficiency for the missing role
+                    for (int s = 0; s < team.StarterSlots.Count; s++)
+                    {
+                        PlayerRole curRole = team.StarterSlots[s].AssignedRole;
+                        if (curRole == PlayerRole.IGL || curRole == PlayerRole.AWPer) continue;
+                        Player starter = state.Players.Find(x => x.Id == team.StarterSlots[s].PlayerId);
+                        if (starter != null && (starter.PrimaryRole == need || starter.SecondaryRole == need))
+                        {
+                            team.StarterSlots[s].AssignedRole = need;
+                            break;
+                        }
+                    }
+                    continue;
+                }
 
                 // Swap out a starter whose role is duplicated or non-IGL/AWPer
                 int swapIdx = -1;

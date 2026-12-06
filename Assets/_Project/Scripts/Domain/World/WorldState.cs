@@ -44,7 +44,7 @@ namespace CSManager.Domain.World
     /// </summary>
     public sealed class WorldState
     {
-        public const int CurrentSchemaVersion = 7;
+        public const int CurrentSchemaVersion = 8;
 
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
         public string CampaignId { get; set; }
@@ -69,6 +69,8 @@ namespace CSManager.Domain.World
         public List<TournamentHistoryRecord> CompletedTournaments { get; set; } = new List<TournamentHistoryRecord>();
         public List<TournamentInvite> PendingInvites { get; set; } = new List<TournamentInvite>();
         public List<MatchSummaryRecord> RecentMatches { get; set; } = new List<MatchSummaryRecord>();
+        public List<RankingMatchEntry> RankingMatchLog { get; set; } = new List<RankingMatchEntry>();
+        public List<RankingEventResultEntry> RankingEventLog { get; set; } = new List<RankingEventResultEntry>();
         public List<ScheduledEventRecord> ScheduledEvents { get; set; } = new List<ScheduledEventRecord>();
         public List<NewsItem> NewsFeed { get; set; } = new List<NewsItem>();
         public List<SocialPost> SocialFeed { get; set; } = new List<SocialPost>();

@@ -84,6 +84,23 @@ namespace CSManager.Domain.Organization
         public double VrsPoints { get; set; }
         public bool IsAcademy { get; set; }
 
+        // HLTV Formula Breakdown (Achievements 500 + Form 200 + LANs 300, scaled to 1000 cap)
+        public double HltvAchievementsPts { get; set; }
+        public double HltvFormPts { get; set; }
+        public double HltvLanPts { get; set; }
+        public float HltvRosterRetention { get; set; } = 1.0f;
+
+        // VRS Formula Breakdown (Bounty Offered + Bounty Collected + Opponent Network + LAN Wins + H2H)
+        public double VrsBountyOfferedPts { get; set; }
+        public double VrsBountyCollectedPts { get; set; }
+        public double VrsOpponentNetworkPts { get; set; }
+        public double VrsLanWinsPts { get; set; }
+        public double VrsH2HAdjustmentPts { get; set; }
+
+        // 3-Man Core Retention Tracking (HLTV & VRS)
+        public string CoreResetDateIso { get; set; }
+        public List<string> LastRankCorePlayerIds { get; set; } = new List<string>();
+
         public float TeamSynergy { get; set; } = 60f;
         public List<string> RosterPlayerIds { get; set; } = new List<string>();
         public List<TeamRoleSlot> StarterSlots { get; set; } = new List<TeamRoleSlot>();

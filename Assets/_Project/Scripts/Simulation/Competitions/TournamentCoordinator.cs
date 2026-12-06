@@ -565,17 +565,13 @@ namespace CSManager.Simulation.Competitions
                 rowB.RoundDiff -= roundDiffA;
             }
 
-            double tierMult = 1.0 + (int)trn.Tier * 0.45;
             Team winner = aWon ? teamA : teamB;
             Team loser = aWon ? teamB : teamA;
-
-            winner.HltvPoints = Math.Min(1000.0, winner.HltvPoints + 12.0 * tierMult);
-            loser.HltvPoints = Math.Max(5.0, loser.HltvPoints - 6.0);
-            if (state.ActiveRuleset != null && state.ActiveRuleset.HasVrsRanking)
-            {
-                winner.VrsPoints = Math.Min(2000.0, winner.VrsPoints + 24.0 * tierMult);
-                loser.VrsPoints = Math.Max(40.0, loser.VrsPoints - 10.0);
-            }
+            bool isLan = trn.Tier == TournamentTier.LanEvent ||
+                         trn.Tier == TournamentTier.InternationalChampionship ||
+                         trn.Tier == TournamentTier.Major;
+            GameDate matchDate = GameDate.Parse(state.CurrentDateIso);
+            RankingService.RecordMatch(state, matchDate, winner, loser, isLan, trn.Tier, trn.PrizePool, recalculateNow: false);
         }
 
         private static void FinalizeTournament(WorldState state, Tournament trn, GameDate currentDate)
@@ -586,23 +582,19 @@ namespace CSManager.Simulation.Competitions
             Team champion = state.Teams.Find(t => t.Id == trn.ChampionTeamId);
             Team runnerUp = state.Teams.Find(t => t.Id == trn.RunnerUpTeamId);
 
-            // Distribute prize pool (45% 1st, 22% 2nd, 33% distributed to remaining participants)
+            // Distribute prize pool (45% 1st, 22% 2nd, 33% distributed to remaining participants) and record HLTV/VRS placements
             if (champion != null)
             {
+                double firstPrize = Math.Round(trn.PrizePool * 0.45, 0);
                 Organization champOrg = state.Organizations.Find(o => o.Id == champion.OrganizationId);
                 if (champOrg != null)
                 {
-                    double firstPrize = Math.Round(trn.PrizePool * 0.45, 0);
                     champOrg.Balance += firstPrize;
                     if (champOrg.Media != null) champOrg.Media.MonthlyPrizeTracker += firstPrize;
                     champOrg.Reputation = Math.Min(1000, champOrg.Reputation + (trn.Tier == TournamentTier.Major ? 60 : 20));
                     champOrg.Achievements.Add($"{currentDate.Year}: Champion — {trn.Name}");
                 }
-                champion.HltvPoints = Math.Min(1000.0, champion.HltvPoints + (trn.Tier == TournamentTier.Major ? 120.0 : 40.0));
-                if (state.ActiveRuleset != null && state.ActiveRuleset.HasVrsRanking)
-                {
-                    champion.VrsPoints = Math.Min(2000.0, champion.VrsPoints + (trn.Tier == TournamentTier.Major ? 220.0 : 80.0));
-                }
+                RankingService.RecordTournamentPlacement(state, currentDate, trn, champion, placement: 1, prizeWon: firstPrize);
 
                 // Pick tournament MVP from champion's starters (highest rating/form)
                 List<Player> champPlayers = TeamRosterService.GetTeamPlayers(state, champion.Id);
@@ -627,15 +619,39 @@ namespace CSManager.Simulation.Competitions
 
             if (runnerUp != null)
             {
+                double secondPrize = Math.Round(trn.PrizePool * 0.22, 0);
                 Organization ruOrg = state.Organizations.Find(o => o.Id == runnerUp.OrganizationId);
                 if (ruOrg != null)
                 {
-                    double secondPrize = Math.Round(trn.PrizePool * 0.22, 0);
                     ruOrg.Balance += secondPrize;
                     if (ruOrg.Media != null) ruOrg.Media.MonthlyPrizeTracker += secondPrize;
                     ruOrg.Reputation = Math.Min(1000, ruOrg.Reputation + 10);
                 }
+                RankingService.RecordTournamentPlacement(state, currentDate, trn, runnerUp, placement: 2, prizeWon: secondPrize);
             }
+
+            // Record Top-4 / Top-8 placements from standings
+            if (trn.Standings != null && trn.Standings.Count > 2)
+            {
+                var rankedStandings = new List<TournamentStandingRow>(trn.Standings);
+                BracketGenerator.SortStandings(rankedStandings);
+                int placeIdx = 3;
+                for (int s = 0; s < rankedStandings.Count && placeIdx <= 8; s++)
+                {
+                    string tid = rankedStandings[s].TeamId;
+                    if (tid == trn.ChampionTeamId || tid == trn.RunnerUpTeamId) continue;
+                    Team t = state.Teams.Find(x => x.Id == tid);
+                    if (t == null) continue;
+                    int placement = placeIdx <= 4 ? 3 : 4;
+                    double sharePrize = Math.Round(trn.PrizePool * (placement == 3 ? 0.08 : 0.04), 0);
+                    Organization org = state.Organizations.Find(o => o.Id == t.OrganizationId);
+                    if (org != null) org.Balance += sharePrize;
+                    RankingService.RecordTournamentPlacement(state, currentDate, trn, t, placement, sharePrize);
+                    placeIdx++;
+                }
+            }
+
+            RankingService.RecalculateAll(state, currentDate);
 
             // If this was a Qualifier, feed top 2 teams into the target Major/LAN!
             if (!string.IsNullOrEmpty(trn.FeedsIntoTournamentId))

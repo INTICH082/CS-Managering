@@ -4,11 +4,13 @@ using CSManager.Core.Random;
 using CSManager.Core.Time;
 using CSManager.Domain.AI;
 using CSManager.Domain.Common;
+using CSManager.Domain.Competitions;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Players;
 using CSManager.Domain.Staff;
 using CSManager.Domain.Transfers;
 using CSManager.Domain.World;
+using CSManager.Simulation.Competitions;
 using CSManager.Simulation.Players;
 using CSManager.Simulation.Staff;
 using CSManager.Simulation.Transfers;
@@ -185,7 +187,7 @@ namespace CSManager.Simulation.AI
             // Sort by HLTV points so teams play realistic tier-appropriate opponents
             activeTeams.Sort((a, b) => b.Team.HltvPoints.CompareTo(a.Team.HltvPoints));
 
-            bool vrsActive = state.ActiveRuleset != null && state.ActiveRuleset.HasVrsRanking;
+            GameDate matchDate = GameDate.Parse(state.CurrentDateIso);
             for (int i = 0; i + 1 < activeTeams.Count; i += 2)
             {
                 // Skip player's own team in background auto-matches so player plays their own matches
@@ -206,13 +208,9 @@ namespace CSManager.Simulation.AI
                 Team winner = aWon ? tA : tB;
                 Team loser = aWon ? tB : tA;
 
-                winner.HltvPoints = Math.Min(1000.0, winner.HltvPoints + 8.5);
-                loser.HltvPoints = Math.Max(5.0, loser.HltvPoints - 6.5);
-                if (vrsActive)
-                {
-                    winner.VrsPoints = Math.Min(2000.0, winner.VrsPoints + 16.0);
-                    loser.VrsPoints = Math.Max(40.0, loser.VrsPoints - 11.0);
-                }
+                bool isLanMatch = winner.Tier == TeamTier.Tier1 && loser.Tier == TeamTier.Tier1 && rng.Chance(0.35);
+                TournamentTier bgTier = winner.Tier == TeamTier.Tier1 ? TournamentTier.LanEvent : TournamentTier.OnlineLeague;
+                RankingService.RecordMatch(state, matchDate, winner, loser, isLanMatch, bgTier, prizePool: 0, recalculateNow: false);
 
                 winner.TeamSynergy = Math.Min(100f, winner.TeamSynergy + 0.35f);
                 loser.TeamSynergy = Math.Max(25f, loser.TeamSynergy - 0.25f);
