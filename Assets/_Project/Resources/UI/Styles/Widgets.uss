@@ -1,0 +1,331 @@
+/* CS2 Esports Manager - Badges, KPI Tiles, Stat Bars, Modals, Toasts, Tooltips */
+
+/* Badges & Pills */
+.csm-badge {
+    background-color: var(--color-bg-elevated);
+    border-color: var(--color-border-subtle);
+    border-width: 1px;
+    border-radius: var(--radius-sm);
+    padding: 3px 8px;
+    margin-right: 6px;
+    color: var(--color-text-primary);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.csm-badge--accent {
+    background-color: var(--color-accent-primary-dim);
+    border-color: var(--color-accent-primary);
+    color: #FCD34D;
+}
+
+.csm-badge--ct {
+    background-color: var(--color-accent-ct-dim);
+    border-color: var(--color-accent-ct);
+    color: #BAE6FD;
+}
+
+.csm-badge--t {
+    background-color: var(--color-accent-t-dim);
+    border-color: var(--color-accent-t);
+    color: #FED7AA;
+}
+
+.csm-badge--success {
+    background-color: var(--color-status-success-dim);
+    border-color: var(--color-status-success);
+    color: #86EFAC;
+}
+
+.csm-badge--danger {
+    background-color: var(--color-status-danger-dim);
+    border-color: var(--color-status-danger);
+    color: #FCA5A5;
+}
+
+/* Role Badges */
+.csm-role-badge {
+    border-radius: var(--radius-xs);
+    padding: 2px 6px;
+    font-size: 10px;
+    -unity-font-style: bold;
+    border-width: 1px;
+    margin-right: 4px;
+}
+
+.csm-role--igl { background-color: rgba(245, 158, 11, 0.18); border-color: #F59E0B; color: #FCD34D; }
+.csm-role--awper { background-color: rgba(239, 68, 68, 0.18); border-color: #EF4444; color: #FCA5A5; }
+.csm-role--entry { background-color: rgba(249, 115, 22, 0.18); border-color: #F97316; color: #FDBA74; }
+.csm-role--lurker { background-color: rgba(168, 85, 247, 0.18); border-color: #A855F7; color: #D8B4FE; }
+.csm-role--support { background-color: rgba(56, 189, 248, 0.18); border-color: #38BDF8; color: #BAE6FD; }
+.csm-role--rifler { background-color: rgba(148, 163, 184, 0.18); border-color: #64748B; color: #E2E8F0; }
+
+/* KPI Tiles */
+.csm-kpi-grid {
+    flex-direction: row;
+    align-items: stretch;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.csm-kpi-tile {
+    flex-grow: 1;
+    flex-basis: 0;
+    background-color: var(--color-bg-panel);
+    border-color: var(--color-border-subtle);
+    border-top-color: var(--color-border-bright);
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    margin-right: 10px;
+}
+
+.csm-kpi-tile--last {
+    margin-right: 0;
+}
+
+.csm-kpi-label {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: var(--color-text-muted);
+    letter-spacing: 0.8px;
+    margin-bottom: 4px;
+}
+
+.csm-kpi-value {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--color-text-primary);
+}
+
+.csm-kpi-sub {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    margin-top: 2px;
+}
+
+/* Stat Bars */
+.csm-stat-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.csm-stat-label {
+    width: 125px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+}
+
+.csm-stat-bar-bg {
+    flex-grow: 1;
+    height: 7px;
+    background-color: var(--color-bg-well);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-right: 8px;
+}
+
+.csm-stat-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background-color: var(--color-accent-primary);
+}
+
+.csm-stat-value {
+    width: 32px;
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    color: var(--color-text-primary);
+}
+
+/* Alert Banner */
+.csm-alert-strip {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.csm-alert-pill {
+    background-color: var(--color-status-danger-dim);
+    border-color: var(--color-status-danger);
+    border-width: 1px;
+    border-radius: var(--radius-sm);
+    padding: 5px 10px;
+    margin-right: 8px;
+    margin-bottom: 4px;
+    color: #FECACA;
+    font-size: 12px;
+    -unity-font-style: bold;
+}
+
+.csm-alert-pill--warn {
+    background-color: var(--color-status-warning-dim);
+    border-color: var(--color-status-warning);
+    color: #FEF08A;
+}
+
+/* Toast Overlay (floating bottom-right) */
+.csm-toast-host {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    width: 360px;
+    flex-direction: column-reverse;
+    align-items: stretch;
+}
+
+.csm-toast-card {
+    background-color: var(--color-bg-elevated);
+    border-color: var(--color-border-bright);
+    border-width: 1px;
+    border-left-width: 4px;
+    border-left-color: var(--color-accent-primary);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    margin-top: 8px;
+    color: var(--color-text-primary);
+    font-size: 12px;
+}
+
+.csm-toast-card--success {
+    border-left-color: var(--color-status-success);
+}
+
+.csm-toast-card--danger {
+    border-left-color: var(--color-status-danger);
+}
+
+/* Modal Backdrop & Dialog */
+.csm-modal-backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(4, 6, 10, 0.78);
+    align-items: center;
+    justify-content: center;
+}
+
+.csm-modal-dialog {
+    width: 440px;
+    max-width: 90%;
+    background-color: var(--color-bg-panel);
+    border-color: var(--color-border-bright);
+    border-width: 1px;
+    border-top-width: 3px;
+    border-top-color: var(--color-accent-primary);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+}
+
+.csm-modal-dialog--danger {
+    border-top-color: var(--color-status-danger);
+}
+
+/* Tooltip Popup */
+.csm-tooltip-popup {
+    position: absolute;
+    max-width: 280px;
+    background-color: #0D121A;
+    border-color: var(--color-accent-primary);
+    border-width: 1px;
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    color: var(--color-text-primary);
+    font-size: 11px;
+    white-space: normal;
+}
+
+/* Calendar Grid */
+.csm-cal-weekday-row {
+    flex-direction: row;
+    margin-bottom: 4px;
+}
+
+.csm-cal-weekday {
+    flex-grow: 1;
+    flex-basis: 0;
+    -unity-text-align: middle-center;
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: var(--color-text-muted);
+    padding: 4px 0;
+}
+
+.csm-cal-week-row {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+.csm-cal-cell {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 62px;
+    background-color: var(--color-bg-well);
+    border-color: var(--color-border-dim);
+    border-width: 1px;
+    border-radius: var(--radius-xs);
+    padding: 4px 5px;
+    margin: 2px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    transition-property: background-color, border-color;
+    transition-duration: 0.1s;
+}
+
+.csm-cal-cell:hover {
+    background-color: var(--color-bg-card);
+    border-color: var(--color-border-bright);
+}
+
+.csm-cal-cell--today {
+    border-color: var(--color-accent-primary);
+    border-width: 1.5px;
+    background-color: rgba(245, 158, 11, 0.08);
+}
+
+.csm-cal-cell--selected {
+    background-color: var(--color-bg-elevated);
+    border-color: var(--color-accent-ct);
+}
+
+.csm-cal-cell--other-month {
+    opacity: 0.35;
+}
+
+.csm-cal-event-dot {
+    border-radius: 3px;
+    padding: 1px 4px;
+    margin-top: 2px;
+    font-size: 9px;
+    color: #FFFFFF;
+    overflow: hidden;
+    max-width: 100%;
+}
+
+/* Facility Level Pips */
+.csm-pip-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 4px;
+    margin-bottom: 6px;
+}
+
+.csm-pip {
+    width: 18px;
+    height: 6px;
+    border-radius: 2px;
+    background-color: var(--color-bg-well);
+    border-color: var(--color-border-subtle);
+    border-width: 1px;
+    margin-right: 4px;
+}
+
+.csm-pip--filled {
+    background-color: var(--color-accent-primary);
+    border-color: var(--color-accent-primary);
+}

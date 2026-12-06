@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
+using CSManager.Core.Localization;
 using CSManager.Domain.Common;
 using CSManager.Domain.Competitions;
 using CSManager.Domain.MatchEngine;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Timeline;
+using CSManager.Presentation.UI.Widgets;
 using CSManager.Simulation;
 using CSManager.Simulation.Competitions;
 using CSManager.UnityAdapters;
@@ -14,13 +16,13 @@ using CSManager.UnityAdapters;
 namespace CSManager.Presentation.UI
 {
     /// <summary>
-    /// Modular UI presenter for Stage 6: Tournaments, Brackets, Invites, HLTV/VRS Rankings, and History/MVPs.
+    /// Presenter for Tournaments, Visual Playoff Brackets, HLTV/VRS Rankings, and History/MVPs.
     /// </summary>
     public sealed class CompetitionsViewPresenter
     {
         private readonly CampaignServiceHost _host;
+        private readonly UiOverlayService _overlay;
         private readonly Action _onStateMutated;
-        private readonly Action<string> _notify;
         private readonly Action<string> _inspectTeam;
         private readonly Action<MatchSimulationResult> _openMatchResult;
 
@@ -32,8 +34,10 @@ namespace CSManager.Presentation.UI
         private VisualElement _panelHistory;
 
         private Label _rankingsHeader;
+        private VisualElement _heroMatchCard;
         private Label _nextMatchBanner;
-        private VisualElement _playMatchRow;
+        private Button _btnPlayNext;
+        private Label _activeListTitle;
         private ScrollView _tournamentsScroll;
         private Label _detailsHeader;
         private ScrollView _detailsScroll;
@@ -41,19 +45,20 @@ namespace CSManager.Presentation.UI
         private ScrollView _rankingsScroll;
         private ScrollView _historyScroll;
 
+        private TournamentBracketElement _bracketElement;
         private string _selectedTournamentId;
-        private int _activeTab; // 0 = Tournaments, 1 = Rankings, 2 = History
+        private int _activeTab;
 
         public CompetitionsViewPresenter(
             CampaignServiceHost host,
+            UiOverlayService overlay,
             Action onStateMutated,
-            Action<string> notify,
             Action<string> inspectTeam,
             Action<MatchSimulationResult> openMatchResult)
         {
             _host = host;
+            _overlay = overlay;
             _onStateMutated = onStateMutated;
-            _notify = notify;
             _inspectTeam = inspectTeam;
             _openMatchResult = openMatchResult;
         }
@@ -64,18 +69,22 @@ namespace CSManager.Presentation.UI
             _btnTabTournaments = root.Q<Button>("BtnCompTabTournaments");
             _btnTabRankings = root.Q<Button>("BtnCompTabRankings");
             _btnTabHistory = root.Q<Button>("BtnCompTabHistory");
+            UiFonts.ApplyDisplay(_rankingsHeader, bold: true);
 
             _panelTournaments = root.Q<VisualElement>("PanelCompTournaments");
             _panelRankings = root.Q<VisualElement>("PanelCompRankings");
             _panelHistory = root.Q<VisualElement>("PanelCompHistory");
 
+            _heroMatchCard = root.Q<VisualElement>("CompHeroMatchCard");
             _nextMatchBanner = root.Q<Label>("CompNextPlayerMatchBanner");
-            _playMatchRow = root.Q<VisualElement>("CompPlayMatchRow");
-            root.Q<Button>("BtnCompPlayNextMatch").clicked += OnPlayNextTournamentMatch;
+            _btnPlayNext = root.Q<Button>("BtnCompPlayNextMatch");
+            _btnPlayNext.clicked += OnPlayNextTournamentMatch;
 
+            _activeListTitle = root.Q<Label>("CompActiveListTitle");
             _tournamentsScroll = root.Q<ScrollView>("CompTournamentsScroll");
             _detailsHeader = root.Q<Label>("CompDetailsHeader");
             _detailsScroll = root.Q<ScrollView>("CompDetailsScroll");
+            _bracketElement = new TournamentBracketElement();
 
             _dropRankRegion = root.Q<DropdownField>("DropRankRegion");
             var regionChoices = new List<string> { "All Regions" };
@@ -92,6 +101,19 @@ namespace CSManager.Presentation.UI
             _btnTabHistory.clicked += () => SwitchTab(2);
 
             SwitchTab(0);
+            ApplyLocalization();
+        }
+
+        public void ApplyLocalization()
+        {
+            if (_rankingsHeader == null) return;
+            _btnTabTournaments.text = Loc.Get("comp.tab_tournaments");
+            _btnTabRankings.text = Loc.Get("comp.tab_rankings");
+            _btnTabHistory.text = Loc.Get("comp.tab_history");
+            _btnPlayNext.text = Loc.Get("comp.play_next");
+            _activeListTitle.text = Loc.Get("comp.active_list");
+            _dropRankRegion.label = Loc.Get("menu.org_region");
+            RefreshAll();
         }
 
         public void RefreshAll()
@@ -114,12 +136,12 @@ namespace CSManager.Presentation.UI
             if (active)
             {
                 panel.RemoveFromClassList("csm-hidden");
-                btn.AddToClassList("csm-button--primary");
+                btn.AddToClassList("csm-seg-btn--active");
             }
             else
             {
                 panel.AddToClassList("csm-hidden");
-                btn.RemoveFromClassList("csm-button--primary");
+                btn.RemoveFromClassList("csm-seg-btn--active");
             }
         }
 
@@ -131,17 +153,15 @@ namespace CSManager.Presentation.UI
             Team playerTeam = session.GetPlayerMainTeam();
             TournamentFixture nextFix = TournamentCoordinator.FindNextPlayerFixture(session.State);
 
-            if (nextFix != null)
+            if (nextFix != null && playerTeam != null)
             {
                 Team opp = session.State.Teams.Find(t => t.Id == (nextFix.TeamAId == playerTeam.Id ? nextFix.TeamBId : nextFix.TeamAId));
-                _nextMatchBanner.text = $"Следующий турнирный матч: {nextFix.Label} vs [{opp?.Tag}] ({nextFix.ScheduledDateIso}, {nextFix.Format})";
-                _nextMatchBanner.RemoveFromClassList("csm-hidden");
-                _playMatchRow.RemoveFromClassList("csm-hidden");
+                _nextMatchBanner.text = $"{nextFix.Label}:  [{playerTeam.Tag}] vs [{opp?.Tag ?? "?"}]  ·  {nextFix.ScheduledDateIso} ({nextFix.Format})";
+                _heroMatchCard.RemoveFromClassList("csm-hidden");
             }
             else
             {
-                _nextMatchBanner.AddToClassList("csm-hidden");
-                _playMatchRow.AddToClassList("csm-hidden");
+                _heroMatchCard.AddToClassList("csm-hidden");
             }
 
             _tournamentsScroll.Clear();
@@ -155,35 +175,50 @@ namespace CSManager.Presentation.UI
 
                 var card = new VisualElement();
                 card.AddToClassList("csm-card");
+                card.AddToClassList("csm-card--interactive");
                 if (string.Equals(_selectedTournamentId, capturedId, StringComparison.Ordinal))
                 {
                     card.AddToClassList("csm-card--selected");
                 }
+                else if (trn.Tier == TournamentTier.Major)
+                {
+                    card.AddToClassList("csm-card--accent-left");
+                }
 
-                var titleBtn = new Button(() =>
+                var hit = new Button(() =>
                 {
                     _selectedTournamentId = capturedId;
                     RefreshTournaments();
-                })
-                {
-                    text = $"{trn.Name} [{trn.Tier}]"
-                };
-                titleBtn.style.backgroundColor = Color.clear;
-                titleBtn.style.borderLeftWidth = 0;
-                titleBtn.style.borderRightWidth = 0;
-                titleBtn.style.borderTopWidth = 0;
-                titleBtn.style.borderBottomWidth = 0;
-                titleBtn.style.unityFontStyleAndWeight = FontStyle.Bold;
-                titleBtn.style.unityTextAlign = TextAnchor.MiddleLeft;
-                titleBtn.style.color = new StyleColor(new Color(0.95f, 0.96f, 0.99f));
-                card.Add(titleBtn);
+                });
+                hit.AddToClassList("csm-card-hitarea");
+
+                var topRow = new VisualElement();
+                topRow.AddToClassList("csm-row");
+                topRow.AddToClassList("csm-space-between");
+
+                var nameLbl = new Label(trn.Name);
+                nameLbl.AddToClassList("csm-label-bold");
+
+                var tierBadge = new Label(trn.Tier.ToString());
+                tierBadge.AddToClassList("csm-badge");
+                tierBadge.AddToClassList(trn.Tier == TournamentTier.Major || trn.Tier == TournamentTier.InternationalChampionship
+                    ? "csm-badge--accent"
+                    : "csm-badge--ct");
+                tierBadge.style.marginRight = 0;
+
+                topRow.Add(nameLbl);
+                topRow.Add(tierBadge);
+                hit.Add(topRow);
 
                 var info = new Label(
-                    $"{trn.Format}  |  ${trn.PrizePool:N0}  |  {trn.StartDateIso}  |  {trn.Status} ({trn.ParticipatingTeamIds.Count}/{trn.MaxTeams})\n" +
-                    $"Прототип: {trn.InspiredBy}  |  Инвайты: {(trn.UsesVrsInvites ? "VRS" : "HLTV")}");
+                    $"{trn.Format}  ·  ${trn.PrizePool:N0}  ·  {trn.StartDateIso}  ·  {trn.Status} ({trn.ParticipatingTeamIds.Count}/{trn.MaxTeams})");
                 info.AddToClassList("csm-label-muted");
-                info.style.whiteSpace = WhiteSpace.Normal;
-                card.Add(info);
+                info.AddToClassList("csm-text-wrap");
+                info.style.fontSize = 11;
+                info.style.marginTop = 3;
+                UiFonts.ApplyMono(info);
+                hit.Add(info);
+                card.Add(hit);
 
                 if (trn.Status == TournamentStatus.RegistrationOpen && !isRegistered)
                 {
@@ -194,13 +229,14 @@ namespace CSManager.Presentation.UI
                     var regBtn = new Button(() =>
                     {
                         TournamentCoordinator.AcceptInviteOrRegister(session.State, capturedId, out string msg);
-                        _notify(msg);
-                        _onStateMutated();
+                        _overlay.ShowToast(msg);
+                        _onStateMutated?.Invoke();
                     })
                     {
-                        text = hasInvite ? "Принять инвайт" : "Зарегистрироваться"
+                        text = hasInvite ? Loc.Get("comp.accept_invite") : Loc.Get("comp.register")
                     };
                     regBtn.AddToClassList("csm-button");
+                    regBtn.AddToClassList("csm-button--sm");
                     regBtn.AddToClassList("csm-button--primary");
                     actionRow.Add(regBtn);
 
@@ -209,20 +245,20 @@ namespace CSManager.Presentation.UI
                         var decBtn = new Button(() =>
                         {
                             TournamentCoordinator.DeclineInvite(session.State, capturedId);
-                            _notify($"Инвайт на {trn.Name} отклонён.");
-                            _onStateMutated();
-                        }) { text = "Отклонить" };
+                            _overlay.ShowToast($"Declined: {trn.Name}");
+                            _onStateMutated?.Invoke();
+                        }) { text = Loc.Get("comp.decline") };
                         decBtn.AddToClassList("csm-button");
+                        decBtn.AddToClassList("csm-button--sm");
                         actionRow.Add(decBtn);
                     }
-
                     card.Add(actionRow);
                 }
                 else if (isRegistered)
                 {
-                    var badge = new Label("ВЫ УЧАСТВУЕТЕ");
+                    var badge = new Label(Loc.Get("comp.registered_badge"));
                     badge.AddToClassList("csm-badge");
-                    badge.AddToClassList("csm-badge--accent");
+                    badge.AddToClassList("csm-badge--success");
                     badge.style.marginTop = 6;
                     badge.style.alignSelf = Align.FlexStart;
                     card.Add(badge);
@@ -244,52 +280,102 @@ namespace CSManager.Presentation.UI
             Tournament trn = session.State.ActiveTournaments.Find(t => t.Id == _selectedTournamentId);
             if (trn == null)
             {
-                _detailsHeader.text = "СЕТКА И ТАБЛИЦА ТУРНИРА";
-                _detailsScroll.Add(new Label("Выберите турнир слева."));
+                _detailsHeader.text = Loc.Get("comp.bracket_details");
                 return;
             }
 
-            _detailsHeader.text = $"{trn.Name.ToUpperInvariant()} — {trn.Format}";
+            _detailsHeader.text = $"{trn.Name.ToUpperInvariant()}  ·  {trn.Format}";
+            Team playerTeam = session.GetPlayerMainTeam();
+            string playerTeamId = playerTeam?.Id;
 
+            // 1. Visual Playoff Bracket Tree
+            _bracketElement.SetTournament(trn, session.State.Teams, playerTeamId);
+            if (!_bracketElement.ClassListContains("csm-hidden"))
+            {
+                _detailsScroll.Add(UiWidgets.CreateSectionHeader(Loc.Get("comp.bracket")));
+                _detailsScroll.Add(_bracketElement);
+            }
+
+            // 2. Structured Standings Table
             if (trn.Standings != null && trn.Standings.Count > 0)
             {
-                var stHdr = new Label("ТАБЛИЦА УЧАСТНИКОВ");
-                stHdr.style.unityFontStyleAndWeight = FontStyle.Bold;
-                stHdr.style.marginBottom = 4;
-                _detailsScroll.Add(stHdr);
+                _detailsScroll.Add(UiWidgets.CreateSectionHeader(Loc.Get("comp.standings")));
+                var hdr = new VisualElement();
+                hdr.AddToClassList("csm-table-header");
+                hdr.Add(new Label("#") { style = { width = 32 } });
+                hdr.Add(new Label("Team") { style = { flexGrow = 1 } });
+                hdr.Add(new Label("W-L") { style = { width = 56 } });
+                hdr.Add(new Label("RD") { style = { width = 52 } });
+                hdr.Add(new Label("State") { style = { width = 54 } });
+                _detailsScroll.Add(hdr);
 
                 var sorted = new List<TournamentStandingRow>(trn.Standings);
                 BracketGenerator.SortStandings(sorted);
                 for (int i = 0; i < sorted.Count; i++)
                 {
                     TournamentStandingRow r = sorted[i];
-                    string stateTag = r.IsQualified ? " [Q]" : (r.IsEliminated ? " [E]" : "");
+                    var row = new VisualElement();
+                    row.AddToClassList("csm-table-row");
+                    if (i % 2 == 1) row.AddToClassList("csm-table-row--alt");
+                    if (r.TeamId == playerTeamId) row.AddToClassList("csm-table-row--mine");
+
                     string groupTag = trn.Format == TournamentFormat.GroupsAndPlayoffs ? $"G{(char)('A' + r.GroupIndex)} " : "";
-                    var lbl = new Label($"{i + 1}. {groupTag}[{r.TeamTag}] {r.TeamName}  —  {r.Wins}W-{r.Losses}L (RD {r.RoundDiff:+#;-#;0}){stateTag}");
-                    lbl.AddToClassList("csm-label-muted");
-                    lbl.style.marginBottom = 2;
-                    _detailsScroll.Add(lbl);
+                    row.Add(new Label($"{i + 1}") { style = { width = 32, fontSize = 11 } });
+                    row.Add(new Label($"{groupTag}[{r.TeamTag}] {r.TeamName}") { style = { flexGrow = 1, fontSize = 12, unityFontStyleAndWeight = FontStyle.Bold } });
+
+                    var wlLbl = new Label($"{r.Wins}-{r.Losses}") { style = { width = 56, fontSize = 11 } };
+                    var rdLbl = new Label($"{r.RoundDiff:+#;-#;0}") { style = { width = 52, fontSize = 11 } };
+                    UiFonts.ApplyMono(wlLbl);
+                    UiFonts.ApplyMono(rdLbl);
+                    row.Add(wlLbl);
+                    row.Add(rdLbl);
+
+                    var stLbl = new Label(r.IsQualified ? "Q" : (r.IsEliminated ? "ELIM" : "—"))
+                    {
+                        style =
+                        {
+                            width = 54,
+                            fontSize = 10,
+                            color = new StyleColor(r.IsQualified
+                                ? new Color(0.13f, 0.77f, 0.37f)
+                                : (r.IsEliminated ? new Color(0.94f, 0.27f, 0.27f) : new Color(0.55f, 0.62f, 0.72f)))
+                        }
+                    };
+                    UiFonts.ApplyMono(stLbl, bold: true);
+                    row.Add(stLbl);
+                    _detailsScroll.Add(row);
                 }
             }
 
+            // 3. Match Cards
             if (trn.Fixtures != null && trn.Fixtures.Count > 0)
             {
-                var fxHdr = new Label("МАТЧИ И СЕТКА");
-                fxHdr.style.unityFontStyleAndWeight = FontStyle.Bold;
-                fxHdr.style.marginTop = 10;
-                fxHdr.style.marginBottom = 4;
-                _detailsScroll.Add(fxHdr);
-
+                _detailsScroll.Add(UiWidgets.CreateSectionHeader(Loc.Get("comp.matches")));
                 for (int i = trn.Fixtures.Count - 1; i >= 0; i--)
                 {
                     TournamentFixture f = trn.Fixtures[i];
                     Team tA = session.State.Teams.Find(t => t.Id == f.TeamAId);
                     Team tB = session.State.Teams.Find(t => t.Id == f.TeamBId);
-                    string scoreText = f.IsCompleted ? $"{f.TeamAScore}:{f.TeamBScore}" : $"({f.ScheduledDateIso})";
-                    var fxCard = new Label($"[{f.Label}] {tA?.Tag ?? "?"} {scoreText} {tB?.Tag ?? "?"}");
+                    bool mine = f.TeamAId == playerTeamId || f.TeamBId == playerTeamId;
+
+                    var fxCard = new VisualElement();
                     fxCard.AddToClassList("csm-card");
+                    if (mine) fxCard.AddToClassList("csm-card--accent-left");
+                    fxCard.style.flexDirection = FlexDirection.Row;
+                    fxCard.style.justifyContent = Justify.SpaceBetween;
                     fxCard.style.paddingTop = 6;
                     fxCard.style.paddingBottom = 6;
+                    fxCard.style.marginBottom = 4;
+
+                    var left = new Label($"[{f.Label}]  {tA?.Tag ?? "TBD"}  vs  {tB?.Tag ?? "TBD"}");
+                    left.AddToClassList("csm-label-bold");
+
+                    var right = new Label(f.IsCompleted ? $"{f.TeamAScore} : {f.TeamBScore}" : f.ScheduledDateIso);
+                    right.AddToClassList(f.IsCompleted ? "csm-label-bold" : "csm-label-dim");
+                    UiFonts.ApplyMono(right, bold: f.IsCompleted);
+
+                    fxCard.Add(left);
+                    fxCard.Add(right);
                     _detailsScroll.Add(fxCard);
                 }
             }
@@ -303,15 +389,15 @@ namespace CSManager.Presentation.UI
             TournamentFixture next = TournamentCoordinator.FindNextPlayerFixture(session.State);
             if (next == null)
             {
-                _notify("Нет активных турнирных матчей для вашей команды.");
+                _overlay.ShowToast("No active tournament fixture.");
                 return;
             }
 
             MatchSimulationResult res = session.PlayTournamentFixture(next);
             if (res != null)
             {
-                _notify($"Матч сыгран: {res.TeamAName} {res.TeamAMapsWon}:{res.TeamBMapsWon} {res.TeamBName}");
-                _onStateMutated();
+                _overlay.ShowToast($"{res.TeamAName} {res.TeamAMapsWon}:{res.TeamBMapsWon} {res.TeamBName}", ToastKind.Success);
+                _onStateMutated?.Invoke();
                 _openMatchResult?.Invoke(res);
             }
         }
@@ -322,7 +408,8 @@ namespace CSManager.Presentation.UI
             if (session == null || _rankingsScroll == null) return;
 
             EraRuleset rules = session.CurrentRuleset;
-            _rankingsHeader.text = $"ТУРНИРЫ И МИРОВОЙ РЕЙТИНГ ({session.State.Teams.Count} команд)";
+            Team myTeam = session.GetPlayerMainTeam();
+            _rankingsHeader.text = $"{Loc.Get("comp.title")} ({session.State.Teams.Count})";
             _rankingsScroll.Clear();
 
             var filtered = new List<Team>();
@@ -348,19 +435,37 @@ namespace CSManager.Presentation.UI
             {
                 Team t = filtered[i];
                 string capturedTeamId = t.Id;
+                Organization org = session.State.Organizations.Find(o => o.Id == t.OrganizationId);
+
                 var row = new Button(() => _inspectTeam(capturedTeamId));
                 row.AddToClassList("csm-table-row");
-                row.style.backgroundColor = Color.clear;
-                row.style.borderBottomWidth = 1;
-                row.style.borderTopWidth = 0;
-                row.style.borderLeftWidth = 0;
-                row.style.borderRightWidth = 0;
-                row.Add(new Label($"#{i + 1}") { style = { width = 45 } });
-                row.Add(new Label($"{t.Name} [{t.Tag}]") { style = { width = 220 } });
-                row.Add(new Label(t.InspiredBy) { style = { width = 220, color = new StyleColor(new Color(0.61f, 0.65f, 0.71f)) } });
-                row.Add(new Label(t.Region.ToString()) { style = { width = 110 } });
-                row.Add(new Label($"{t.HltvPoints:F0}") { style = { width = 90 } });
-                row.Add(new Label(rules.HasVrsRanking ? $"{t.VrsPoints:F0}" : "—") { style = { width = 90 } });
+                if (i % 2 == 1) row.AddToClassList("csm-table-row--alt");
+                if (myTeam != null && t.Id == myTeam.Id) row.AddToClassList("csm-table-row--mine");
+
+                var rankLbl = new Label($"#{i + 1}") { style = { width = 48 } };
+                UiFonts.ApplyMono(rankLbl, bold: i < 10);
+
+                var teamCell = new VisualElement { style = { width = 240, flexDirection = FlexDirection.Row, alignItems = Align.Center } };
+                var badge = new ClubBadgeElement(22f);
+                badge.SetClub(org?.Id, org?.LogoPresetId, t.Tag, org?.Colors);
+                badge.style.marginRight = 8;
+                var teamLbl = new Label($"{t.Name} [{t.Tag}]") { style = { unityFontStyleAndWeight = FontStyle.Bold } };
+                teamCell.Add(badge);
+                teamCell.Add(teamLbl);
+
+                var protoLbl = new Label(t.InspiredBy) { style = { width = 220, color = new StyleColor(new Color(0.58f, 0.65f, 0.73f)) } };
+                var regLbl = new Label(t.Region.ToString()) { style = { width = 115 } };
+                var hltvLbl = new Label($"{t.HltvPoints:F0}") { style = { width = 90 } };
+                var vrsLbl = new Label(rules.HasVrsRanking ? $"{t.VrsPoints:F0}" : "—") { style = { width = 90 } };
+                UiFonts.ApplyMono(hltvLbl, bold: true);
+                UiFonts.ApplyMono(vrsLbl);
+
+                row.Add(rankLbl);
+                row.Add(teamCell);
+                row.Add(protoLbl);
+                row.Add(regLbl);
+                row.Add(hltvLbl);
+                row.Add(vrsLbl);
                 _rankingsScroll.Add(row);
             }
         }
@@ -374,18 +479,41 @@ namespace CSManager.Presentation.UI
             List<TournamentHistoryRecord> history = session.State.CompletedTournaments;
             if (history == null || history.Count == 0)
             {
-                _historyScroll.Add(new Label("Завершённых турниров пока нет."));
+                var empty = new Label(Loc.Get("comp.no_history"));
+                empty.AddToClassList("csm-label-muted");
+                _historyScroll.Add(empty);
                 return;
             }
 
             for (int i = 0; i < history.Count; i++)
             {
                 TournamentHistoryRecord rec = history[i];
-                var card = new Label(
-                    $"[{rec.EndDateIso}] {rec.Name} ({rec.Tier}, {rec.Format}) — ${rec.PrizePool:N0}\n" +
-                    $"Champion: {rec.ChampionName}  |  Runner-up: {rec.RunnerUpName}  |  MVP: {rec.MvpNickname}");
+                var card = new VisualElement();
                 card.AddToClassList("csm-card");
-                card.style.whiteSpace = WhiteSpace.Normal;
+                card.AddToClassList("csm-card--accent-left");
+
+                var top = new VisualElement();
+                top.AddToClassList("csm-row");
+                top.AddToClassList("csm-space-between");
+
+                var title = new Label($"{rec.Name} ({rec.Tier}, {rec.Format})");
+                title.AddToClassList("csm-label-bold");
+
+                var prize = new Label($"${rec.PrizePool:N0} · {rec.EndDateIso}");
+                prize.AddToClassList("csm-badge");
+                prize.AddToClassList("csm-badge--accent");
+                prize.style.marginRight = 0;
+                UiFonts.ApplyMono(prize, bold: true);
+
+                top.Add(title);
+                top.Add(prize);
+
+                var sub = new Label($"Champion: {rec.ChampionName}  ·  Runner-up: {rec.RunnerUpName}  ·  MVP: {rec.MvpNickname}");
+                sub.AddToClassList("csm-label-muted");
+                sub.style.marginTop = 4;
+
+                card.Add(top);
+                card.Add(sub);
                 _historyScroll.Add(card);
             }
         }

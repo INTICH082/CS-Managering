@@ -2,477 +2,605 @@
     <ui:VisualElement name="Root" class="csm-root">
 
         <!-- ==================== MAIN MENU / CAREER SETUP ==================== -->
-        <ui:VisualElement name="MainMenuScreen" class="csm-grow" style="padding: 28px;">
-            <ui:VisualElement class="csm-row" style="justify-content: space-between; margin-bottom: 18px;">
+        <ui:VisualElement name="MainMenuScreen" class="csm-grow" style="padding: 22px 26px;">
+            <ui:VisualElement class="csm-row csm-space-between csm-gap-md">
                 <ui:VisualElement>
-                    <ui:Label text="CS2 ESPORTS MANAGER" class="csm-title-xl" />
-                    <ui:Label text="Historical &amp; Modern Counter-Strike Organization Simulator" class="csm-label-muted" />
+                    <ui:Label name="MenuAppTitle" text="CS2 ESPORTS MANAGER" class="csm-title-display" />
+                    <ui:Label name="MenuAppSubtitle" text="Counter-Strike Esports Organization Simulator" class="csm-label-muted" />
                 </ui:VisualElement>
-                <ui:Label name="MenuStatusLabel" text="Select starting era and organization mode" class="csm-badge csm-badge--accent" />
+                <ui:VisualElement class="csm-row">
+                    <ui:Label name="MenuStatusLabel" text="Select starting era and organization mode" class="csm-badge csm-badge--accent" />
+                    <ui:Button name="BtnMenuLangToggle" text="RU" class="csm-button csm-button--sm" style="margin-right: 0;" />
+                </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
+            <ui:VisualElement class="csm-split-row">
                 <!-- Column 1: Starting Era Timeline -->
-                <ui:VisualElement class="csm-panel" style="width: 32%; margin-right: 14px;">
-                    <ui:Label text="1. ВЫБОР ЭПОХИ СТАРТА" class="csm-title-md" />
-                    <ui:ScrollView name="EraListScroll" style="flex-grow: 1; margin-bottom: 10px;" />
-                    <ui:VisualElement class="csm-card" style="margin-bottom: 0;">
-                        <ui:Label name="EraDetailsTitle" text="Era Details" style="-unity-font-style: bold; margin-bottom: 4px;" />
-                        <ui:Label name="EraDetailsBody" text="" class="csm-label-muted" style="white-space: normal;" />
+                <ui:VisualElement class="csm-panel" style="width: 31%;">
+                    <ui:Label name="MenuStep1Title" text="1. STARTING ERA" class="csm-title-md" />
+                    <ui:ScrollView name="EraListScroll" class="csm-grow csm-gap-sm" />
+                    <ui:VisualElement class="csm-well">
+                        <ui:Label name="EraDetailsTitle" text="Era Details" class="csm-label-bold csm-gap-xs" />
+                        <ui:Label name="EraDetailsBody" text="" class="csm-label-muted csm-text-wrap csm-gap-xs" />
+                        <ui:VisualElement name="EraMapChipsRow" class="csm-row csm-wrap" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
+                <ui:VisualElement class="csm-col-spacer" />
+
                 <!-- Column 2: Mode A (Existing) / Mode B (Custom) -->
-                <ui:VisualElement class="csm-panel" style="width: 40%; margin-right: 14px;">
-                    <ui:Label text="2. РЕЖИМ ОРГАНИЗАЦИИ" class="csm-title-md" />
-                    <ui:VisualElement class="csm-row" style="margin-bottom: 12px;">
-                        <ui:Button name="BtnModeExisting" text="Режим A: Существующая" class="csm-button csm-button--primary" />
-                        <ui:Button name="BtnModeCreate" text="Режим B: Создать свою" class="csm-button" />
+                <ui:VisualElement class="csm-panel" style="width: 42%;">
+                    <ui:Label name="MenuStep2Title" text="2. ORGANIZATION" class="csm-title-md" />
+                    <ui:VisualElement class="csm-seg-group csm-gap-sm">
+                        <ui:Button name="BtnModeExisting" text="Existing Club" class="csm-seg-btn csm-seg-btn--active csm-grow" />
+                        <ui:Button name="BtnModeCreate" text="Create Your Club" class="csm-seg-btn csm-grow" style="margin-right: 0;" />
                     </ui:VisualElement>
 
-                    <ui:TextField name="InputCampaignName" label="Карьера" value="My Legacy" class="csm-input" />
+                    <ui:TextField name="InputCampaignName" label="Career Name" value="My Legacy" class="csm-input" />
                     <ui:TextField name="InputSeed" label="World Seed" value="20120821" class="csm-input" />
 
                     <!-- Mode A Panel -->
                     <ui:VisualElement name="PanelModeExisting" class="csm-grow">
-                        <ui:Label name="ExistingOrgCountLabel" text="Доступные организации эпохи:" class="csm-label-muted" style="margin-bottom: 6px;" />
-                        <ui:ScrollView name="ExistingOrgScroll" style="flex-grow: 1;" />
+                        <ui:Label name="ExistingOrgCountLabel" text="Available clubs:" class="csm-label-muted csm-gap-xs" />
+                        <ui:ScrollView name="ExistingOrgScroll" class="csm-grow" />
                     </ui:VisualElement>
 
                     <!-- Mode B Panel -->
                     <ui:VisualElement name="PanelModeCreate" class="csm-grow csm-hidden">
-                        <ui:TextField name="InputCustomOrgName" label="Название" value="Vanguard Five" class="csm-input" />
-                        <ui:TextField name="InputCustomOrgTag" label="Тег (2-5)" value="V5" class="csm-input" />
-                        <ui:TextField name="InputCustomCountry" label="Страна (ISO)" value="RU" class="csm-input" />
-                        <ui:DropdownField name="DropCustomRegion" label="Регион" class="csm-input" />
-                        <ui:DropdownField name="DropCustomDifficulty" label="Сложность" class="csm-input" />
-                        <ui:DropdownField name="DropCustomPalette" label="Палитра" class="csm-input" />
+                        <ui:VisualElement name="CustomClubPreviewCard" class="csm-card csm-row csm-gap-sm" />
+                        <ui:TextField name="InputCustomOrgName" label="Club Name" value="Vanguard Five" class="csm-input" />
+                        <ui:TextField name="InputCustomOrgTag" label="Tag (2-5)" value="V5" class="csm-input" />
+                        <ui:TextField name="InputCustomCountry" label="Country (ISO)" value="RU" class="csm-input" />
+                        <ui:DropdownField name="DropCustomRegion" label="Region" class="csm-input" />
+                        <ui:DropdownField name="DropCustomDifficulty" label="Difficulty" class="csm-input" />
+                        <ui:DropdownField name="DropCustomPalette" label="Colors" class="csm-input" />
+                        <ui:DropdownField name="DropCustomLogo" label="Club Crest" class="csm-input" />
                     </ui:VisualElement>
 
-                    <ui:Button name="BtnStartCampaign" text="НАЧАТЬ КАРЬЕРУ" class="csm-button csm-button--primary" style="margin-top: 12px; height: 40px;" />
+                    <ui:Button name="BtnStartCampaign" text="START CAREER" class="csm-button csm-button--primary" style="margin-top: 10px; height: 40px; margin-right: 0;" />
                 </ui:VisualElement>
 
+                <ui:VisualElement class="csm-col-spacer" />
+
                 <!-- Column 3: Load Existing Save -->
-                <ui:VisualElement class="csm-panel" style="width: 28%;">
-                    <ui:Label text="3. ЗАГРУЗИТЬ КАРЬЕРУ" class="csm-title-md" />
-                    <ui:ScrollView name="MenuSavesScroll" style="flex-grow: 1;" />
-                    <ui:Button name="BtnRefreshSaves" text="Обновить список" class="csm-button" style="margin-top: 8px;" />
+                <ui:VisualElement class="csm-panel" style="width: 27%;">
+                    <ui:Label name="MenuStep3Title" text="3. LOAD CAREER" class="csm-title-md" />
+                    <ui:ScrollView name="MenuSavesScroll" class="csm-grow" />
+                    <ui:Button name="BtnRefreshSaves" text="Refresh" class="csm-button" style="margin-top: 8px; margin-right: 0;" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- ==================== CAMPAIGN GAME SHELL ==================== -->
         <ui:VisualElement name="CampaignScreen" class="csm-grow csm-hidden">
-            <!-- Top Bar -->
+            <!-- Top Broadcast Bar -->
             <ui:VisualElement class="csm-topbar">
-                <ui:VisualElement class="csm-row">
-                    <ui:VisualElement name="OrgColorAccent" style="width: 10px; height: 30px; background-color: #F59E0B; border-radius: 3px; margin-right: 10px;" />
+                <ui:VisualElement class="csm-topbar-club">
+                    <ui:VisualElement name="TopClubBadgeHost" style="margin-right: 10px;" />
                     <ui:VisualElement>
-                        <ui:Label name="TopOrgName" text="ORG NAME [TAG]" style="-unity-font-style: bold; font-size: 15px;" />
-                        <ui:Label name="TopOrgMetrics" text="Balance: $0 | Rep: 0" class="csm-label-muted" />
+                        <ui:Label name="TopOrgName" text="ORG NAME [TAG]" class="csm-label-bold" style="font-size: 14px;" />
+                        <ui:Label name="TopOrgMetrics" text="Budget: $0 | Rep: 0" class="csm-label-muted" style="font-size: 11px;" />
                     </ui:VisualElement>
+                    <ui:VisualElement class="csm-topbar-divider" />
+                    <ui:Button name="BtnTopNextFocus" text="No upcoming match" class="csm-button csm-button--sm csm-button--ct" />
                 </ui:VisualElement>
 
                 <ui:VisualElement class="csm-row">
                     <ui:Label name="TopRulesetBadge" text="MR15 | CS:GO" class="csm-badge csm-badge--ct" />
-                    <ui:Label name="TopDateLabel" text="2012-08-21 (Tue)" class="csm-badge csm-badge--accent" />
-                    <ui:Button name="BtnNextDay" text="+1 День" class="csm-button csm-button--primary" />
-                    <ui:Button name="BtnFastForward7" text="+7 Дней" class="csm-button" />
-                    <ui:Button name="BtnFastForward30" text="+30 Дней" class="csm-button" />
-                    <ui:Button name="BtnFastForwardEvent" text="До события" class="csm-button" />
-                    <ui:Button name="BtnQuickSave" text="Сохранить" class="csm-button" />
-                    <ui:Button name="BtnBackToMenu" text="Меню" class="csm-button" />
+                    <ui:Label name="TopDateLabel" text="2012-08-21" class="csm-badge csm-badge--accent" />
+                    <ui:Button name="BtnNextDay" text="+1 Day" class="csm-button csm-button--primary" />
+                    <ui:Button name="BtnFastForward7" text="+7d" class="csm-button csm-button--sm" />
+                    <ui:Button name="BtnFastForward30" text="+30d" class="csm-button csm-button--sm" />
+                    <ui:Button name="BtnFastForwardEvent" text="To Event" class="csm-button csm-button--sm" />
+                    <ui:VisualElement class="csm-topbar-divider" style="margin: 0 8px;" />
+                    <ui:Button name="BtnLangToggle" text="RU" class="csm-button csm-button--sm" />
+                    <ui:Button name="BtnQuickSave" text="Save" class="csm-button csm-button--sm" />
+                    <ui:Button name="BtnBackToMenu" text="Menu" class="csm-button csm-button--sm csm-button--ghost" style="margin-right: 0;" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- Body: Sidebar + Content -->
-            <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
+            <!-- Body: Categorized Sidebar + Content -->
+            <ui:VisualElement class="csm-split-row">
                 <ui:ScrollView name="SidebarNav" class="csm-sidebar">
+                    <ui:Label name="NavGroupHQ" text="HEADQUARTERS" class="csm-nav-group-title" />
                     <ui:Button name="NavDashboard" text="Dashboard" class="csm-nav-btn csm-nav-btn--active" />
                     <ui:Button name="NavCalendar" text="Calendar" class="csm-nav-btn" />
                     <ui:Button name="NavOrganization" text="Organization" class="csm-nav-btn" />
-                    <ui:Button name="NavCompetitions" text="Competitions &amp; Ranks" class="csm-nav-btn" />
-                    <ui:Button name="NavNews" text="News &amp; Timeline" class="csm-nav-btn" />
-                    <ui:Button name="NavSquad" text="Squad &amp; Players" class="csm-nav-btn" />
-                    <ui:Button name="NavTransfers" text="Transfers &amp; Scouting" class="csm-nav-btn" />
+                    <ui:Button name="NavNews" text="News" class="csm-nav-btn" />
+
+                    <ui:Label name="NavGroupTeam" text="TEAM OPS" class="csm-nav-group-title" />
+                    <ui:Button name="NavSquad" text="Squad" class="csm-nav-btn" />
+                    <ui:Button name="NavTransfers" text="Transfers" class="csm-nav-btn" />
                     <ui:Button name="NavTraining" text="Training" class="csm-nav-btn" />
                     <ui:Button name="NavTactics" text="Tactics" class="csm-nav-btn" />
-                    <ui:Button name="NavMatches" text="Matches" class="csm-nav-btn" />
-                    <ui:Button name="NavFinance" text="Finance &amp; Academy" class="csm-nav-btn" />
-                    <ui:Button name="NavSocial" text="Social Media" class="csm-nav-btn" />
                     <ui:Button name="NavStaff" text="Staff" class="csm-nav-btn" />
+
+                    <ui:Label name="NavGroupEsports" text="ESPORTS" class="csm-nav-group-title" />
+                    <ui:Button name="NavMatches" text="Matches" class="csm-nav-btn" />
+                    <ui:Button name="NavCompetitions" text="Tournaments" class="csm-nav-btn" />
                     <ui:Button name="NavAnalytics" text="Analytics" class="csm-nav-btn" />
+
+                    <ui:Label name="NavGroupBusiness" text="BUSINESS" class="csm-nav-group-title" />
+                    <ui:Button name="NavFinance" text="Finance" class="csm-nav-btn" />
+                    <ui:Button name="NavSocial" text="Social Media" class="csm-nav-btn" />
                     <ui:Button name="NavSaveLoad" text="Save / Load" class="csm-nav-btn" />
                 </ui:ScrollView>
 
-                <ui:VisualElement name="ContentHost" class="csm-grow" style="padding: 18px;">
-                    <ui:Label name="ToastBanner" text="" class="csm-badge csm-badge--accent csm-hidden" style="margin-bottom: 10px; align-self: flex-start;" />
-
+                <ui:VisualElement name="ContentHost" class="csm-content-host">
                     <!-- View: Dashboard -->
                     <ui:VisualElement name="ViewDashboard" class="csm-grow">
-                        <ui:Label text="DASHBOARD" class="csm-title-xl" />
-                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                            <ui:VisualElement class="csm-panel" style="width: 48%; margin-right: 14px;">
-                                <ui:Label text="АКТИВНАЯ ЭПОХА И ПРАВИЛА" class="csm-title-md" />
-                                <ui:Label name="DashEraSummary" text="" style="white-space: normal; margin-bottom: 12px;" />
-                                <ui:Label text="АКТИВНЫЙ МАППУЛ" class="csm-title-md" />
-                                <ui:Label name="DashMapPool" text="" class="csm-label-muted" style="white-space: normal; margin-bottom: 16px;" />
-                                <ui:Label text="БЛИЖАЙШИЕ СОБЫТИЯ" class="csm-title-md" />
-                                <ui:ScrollView name="DashUpcomingScroll" style="flex-grow: 1;" />
-                            </ui:VisualElement>
-
+                        <ui:VisualElement class="csm-view-header">
+                            <ui:Label name="DashHeaderTitle" text="DASHBOARD" class="csm-title-xl" />
+                            <ui:Label name="DashEraBadge" text="" class="csm-badge csm-badge--ct" style="margin-right: 0;" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="DashKpiRow" class="csm-kpi-grid" />
+                        <ui:VisualElement name="DashAlertStrip" class="csm-alert-strip csm-hidden" />
+                        <ui:VisualElement class="csm-split-row">
                             <ui:VisualElement class="csm-panel" style="width: 52%;">
-                                <ui:Label text="ПОСЛЕДНИЕ НОВОСТИ МИРА" class="csm-title-md" />
-                                <ui:ScrollView name="DashNewsScroll" style="flex-grow: 1;" />
+                                <ui:Label name="DashStartersTitle" text="STARTING FIVE" class="csm-title-md" />
+                                <ui:VisualElement name="DashStartersHost" class="csm-gap-sm" />
+                                <ui:Label name="DashUpcomingTitle" text="UPCOMING EVENTS" class="csm-title-md" />
+                                <ui:ScrollView name="DashUpcomingScroll" class="csm-grow" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-col-spacer" />
+                            <ui:VisualElement class="csm-panel" style="width: 48%;">
+                                <ui:Label name="DashMapPoolTitle" text="ACTIVE MAP POOL" class="csm-title-md" />
+                                <ui:VisualElement name="DashMapChipsHost" class="csm-row csm-wrap csm-gap-sm" />
+                                <ui:Label name="DashNewsTitle" text="WORLD NEWS" class="csm-title-md" />
+                                <ui:ScrollView name="DashNewsScroll" class="csm-grow" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Calendar -->
                     <ui:VisualElement name="ViewCalendar" class="csm-grow csm-hidden">
-                        <ui:Label text="КАЛЕНДАРЬ И ПЕРЕМОТКА ВРЕМЕНИ" class="csm-title-xl" />
-                        <ui:VisualElement class="csm-panel csm-gap-sm">
-                            <ui:Label text="Перемотать до конкретной будущей даты (остановится раньше при блокирующем событии или исторической вехе):" class="csm-label-muted" style="margin-bottom: 8px;" />
+                        <ui:VisualElement class="csm-view-header">
+                            <ui:Label name="CalHeaderTitle" text="CALENDAR" class="csm-title-xl" />
                             <ui:VisualElement class="csm-row">
-                                <ui:TextField name="InputTargetDate" label="Целевая дата" value="2013-11-28" class="csm-input" style="width: 280px; margin-bottom: 0; margin-right: 10px;" />
-                                <ui:Button name="BtnJumpToDate" text="Перемотать к дате" class="csm-button csm-button--primary" />
+                                <ui:TextField name="InputTargetDate" label="Target" value="2013-11-28" class="csm-input" style="width: 240px; margin-bottom: 0; margin-right: 8px;" />
+                                <ui:Button name="BtnJumpToDate" text="Jump" class="csm-button csm-button--primary" style="margin-right: 0;" />
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                            <ui:VisualElement class="csm-panel" style="width: 50%; margin-right: 14px;">
-                                <ui:Label text="ЗАПЛАНИРОВАННЫЕ СОБЫТИЯ" class="csm-title-md" />
-                                <ui:ScrollView name="CalendarEventsScroll" style="flex-grow: 1;" />
+                        <ui:VisualElement class="csm-split-row">
+                            <ui:VisualElement name="CalendarGridPanel" class="csm-panel" style="width: 60%;">
+                                <ui:VisualElement name="CalendarGridHost" class="csm-grow" />
                             </ui:VisualElement>
-                            <ui:VisualElement class="csm-panel" style="width: 50%;">
-                                <ui:Label text="ГРЯДУЩИЕ ГЛОБАЛЬНЫЕ ВЕХИ ИСТОРИИ" class="csm-title-md" />
-                                <ui:ScrollView name="CalendarMilestonesScroll" style="flex-grow: 1;" />
+                            <ui:VisualElement class="csm-col-spacer" />
+                            <ui:VisualElement class="csm-panel" style="width: 40%;">
+                                <ui:Label name="CalDayDetailsTitle" text="DAY EVENTS" class="csm-title-md" />
+                                <ui:ScrollView name="CalendarDayScroll" style="max-height: 155px; margin-bottom: 10px;" />
+                                <ui:Label name="CalUpcomingTitle" text="UPCOMING" class="csm-title-md" />
+                                <ui:ScrollView name="CalendarEventsScroll" style="max-height: 180px; margin-bottom: 10px;" />
+                                <ui:Label name="CalMilestonesTitle" text="HISTORICAL MILESTONES" class="csm-title-md" />
+                                <ui:ScrollView name="CalendarMilestonesScroll" class="csm-grow" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Organization -->
                     <ui:VisualElement name="ViewOrganization" class="csm-grow csm-hidden">
-                        <ui:Label text="ПРОФИЛЬ ОРГАНИЗАЦИИ" class="csm-title-xl" />
-                        <ui:VisualElement class="csm-panel">
-                            <ui:Label name="OrgDetailsText" text="" style="white-space: normal;" />
+                        <ui:Label name="OrgHeaderTitle" text="ORGANIZATION PROFILE" class="csm-title-xl" />
+                        <ui:VisualElement name="OrgHeroCard" class="csm-panel csm-row csm-space-between csm-gap-sm" />
+                        <ui:VisualElement name="OrgKpiRow" class="csm-kpi-grid" />
+                        <ui:VisualElement class="csm-split-row">
+                            <ui:VisualElement class="csm-panel" style="width: 50%;">
+                                <ui:Label name="OrgInfraTitle" text="INFRASTRUCTURE" class="csm-title-md" />
+                                <ui:ScrollView name="OrgInfraScroll" class="csm-grow" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-col-spacer" />
+                            <ui:VisualElement class="csm-panel" style="width: 50%;">
+                                <ui:Label name="OrgSponsorsTitle" text="SPONSORS" class="csm-title-md" />
+                                <ui:ScrollView name="OrgSponsorsScroll" style="max-height: 190px; margin-bottom: 10px;" />
+                                <ui:Label name="OrgTrophiesTitle" text="TROPHIES" class="csm-title-md" />
+                                <ui:ScrollView name="OrgTrophiesScroll" class="csm-grow" />
+                            </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Competitions, Tournaments & World Rankings -->
                     <ui:VisualElement name="ViewCompetitions" class="csm-grow csm-hidden">
-                        <ui:VisualElement class="csm-row" style="justify-content: space-between; margin-bottom: 8px;">
-                            <ui:Label name="RankingsHeader" text="ТУРНИРЫ И МИРОВОЙ РЕЙТИНГ" class="csm-title-xl" />
-                            <ui:VisualElement class="csm-row">
-                                <ui:Button name="BtnCompTabTournaments" text="Турниры и сетки" class="csm-button csm-button--primary" />
-                                <ui:Button name="BtnCompTabRankings" text="Рейтинги HLTV / VRS" class="csm-button" />
-                                <ui:Button name="BtnCompTabHistory" text="История и MVP" class="csm-button" />
+                        <ui:VisualElement class="csm-view-header">
+                            <ui:Label name="RankingsHeader" text="TOURNAMENTS &amp; RANKINGS" class="csm-title-xl" />
+                            <ui:VisualElement class="csm-seg-group">
+                                <ui:Button name="BtnCompTabTournaments" text="Tournaments" class="csm-seg-btn csm-seg-btn--active" />
+                                <ui:Button name="BtnCompTabRankings" text="HLTV / VRS" class="csm-seg-btn" />
+                                <ui:Button name="BtnCompTabHistory" text="History &amp; MVP" class="csm-seg-btn" style="margin-right: 0;" />
                             </ui:VisualElement>
                         </ui:VisualElement>
 
                         <!-- SubTab: Tournaments & Brackets -->
                         <ui:VisualElement name="PanelCompTournaments" class="csm-grow">
-                            <ui:Label name="CompNextPlayerMatchBanner" text="" class="csm-badge csm-badge--accent csm-hidden" style="margin-bottom: 8px; align-self: flex-start;" />
-                            <ui:VisualElement class="csm-row csm-hidden" name="CompPlayMatchRow" style="margin-bottom: 8px;">
-                                <ui:Button name="BtnCompPlayNextMatch" text="Сыграть турнирный матч сейчас!" class="csm-button csm-button--primary" />
+                            <ui:VisualElement name="CompHeroMatchCard" class="csm-panel csm-panel--compact csm-row csm-space-between csm-gap-sm csm-hidden">
+                                <ui:Label name="CompNextPlayerMatchBanner" text="" class="csm-label-bold" />
+                                <ui:Button name="BtnCompPlayNextMatch" text="Play Tournament Match" class="csm-button csm-button--primary" style="margin-right: 0;" />
                             </ui:VisualElement>
-                            <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                                <ui:VisualElement class="csm-panel" style="width: 44%; margin-right: 14px;">
-                                    <ui:Label text="АКТИВНЫЕ И БЛИЖАЙШИЕ ТУРНИРЫ" class="csm-title-md" />
-                                    <ui:ScrollView name="CompTournamentsScroll" style="flex-grow: 1;" />
+                            <ui:VisualElement class="csm-split-row">
+                                <ui:VisualElement class="csm-panel" style="width: 38%;">
+                                    <ui:Label name="CompActiveListTitle" text="ACTIVE TOURNAMENTS" class="csm-title-md" />
+                                    <ui:ScrollView name="CompTournamentsScroll" class="csm-grow" />
                                 </ui:VisualElement>
-                                <ui:VisualElement class="csm-panel" style="width: 56%;">
-                                    <ui:Label name="CompDetailsHeader" text="СЕТКА И ТАБЛИЦА ТУРНИРА" class="csm-title-md" />
-                                    <ui:ScrollView name="CompDetailsScroll" style="flex-grow: 1;" />
+                                <ui:VisualElement class="csm-col-spacer" />
+                                <ui:VisualElement class="csm-panel" style="width: 62%;">
+                                    <ui:Label name="CompDetailsHeader" text="BRACKET &amp; STANDINGS" class="csm-title-md" />
+                                    <ui:ScrollView name="CompDetailsScroll" class="csm-grow" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
 
                         <!-- SubTab: World Rankings -->
                         <ui:VisualElement name="PanelCompRankings" class="csm-grow csm-hidden">
-                            <ui:VisualElement class="csm-row" style="margin-bottom: 8px;">
-                                <ui:DropdownField name="DropRankRegion" label="Регион" class="csm-input" style="width: 260px; margin-bottom: 0;" />
+                            <ui:VisualElement class="csm-row csm-gap-sm">
+                                <ui:DropdownField name="DropRankRegion" label="Region" class="csm-input" style="width: 260px; margin-bottom: 0;" />
                             </ui:VisualElement>
-                            <ui:VisualElement class="csm-table-row csm-table-header">
-                                <ui:Label text="#" style="width: 45px;" />
-                                <ui:Label text="Команда [Tag]" style="width: 220px;" />
-                                <ui:Label text="Прототип (InspiredBy)" style="width: 220px;" />
-                                <ui:Label text="Регион" style="width: 110px;" />
+                            <ui:VisualElement class="csm-table-header">
+                                <ui:Label text="#" style="width: 48px;" />
+                                <ui:Label text="Team" style="width: 240px;" />
+                                <ui:Label text="Inspired By" style="width: 220px;" />
+                                <ui:Label text="Region" style="width: 115px;" />
                                 <ui:Label text="HLTV Pts" style="width: 90px;" />
                                 <ui:Label text="VRS Pts" style="width: 90px;" />
                             </ui:VisualElement>
-                            <ui:ScrollView name="RankingsScroll" class="csm-panel" style="flex-grow: 1; padding: 0;" />
+                            <ui:ScrollView name="RankingsScroll" class="csm-panel csm-grow" style="padding: 0; border-top-left-radius: 0; border-top-right-radius: 0;" />
                         </ui:VisualElement>
 
                         <!-- SubTab: History & MVPs -->
                         <ui:VisualElement name="PanelCompHistory" class="csm-grow csm-hidden">
-                            <ui:ScrollView name="CompHistoryScroll" class="csm-panel" style="flex-grow: 1;" />
+                            <ui:ScrollView name="CompHistoryScroll" class="csm-panel csm-grow" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: News -->
                     <ui:VisualElement name="ViewNews" class="csm-grow csm-hidden">
-                        <ui:Label text="ЛЕНТА НОВОСТЕЙ" class="csm-title-xl" />
-                        <ui:ScrollView name="FullNewsScroll" class="csm-panel" style="flex-grow: 1;" />
+                        <ui:VisualElement class="csm-view-header">
+                            <ui:Label name="NewsHeaderTitle" text="NEWS FEED" class="csm-title-xl" />
+                            <ui:VisualElement name="NewsFilterTabs" class="csm-seg-group">
+                                <ui:Button name="BtnNewsAll" text="All" class="csm-seg-btn csm-seg-btn--active" />
+                                <ui:Button name="BtnNewsTransfers" text="Transfers" class="csm-seg-btn" />
+                                <ui:Button name="BtnNewsTournaments" text="Tournaments" class="csm-seg-btn" />
+                                <ui:Button name="BtnNewsWorld" text="World" class="csm-seg-btn" style="margin-right: 0;" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:ScrollView name="FullNewsScroll" class="csm-panel csm-grow" />
                     </ui:VisualElement>
 
                     <!-- View: Squad & Player Profile -->
                     <ui:VisualElement name="ViewSquad" class="csm-grow csm-hidden">
-                        <ui:VisualElement class="csm-row" style="justify-content: space-between; margin-bottom: 8px;">
-                            <ui:Label name="SquadHeaderTitle" text="СОСТАВ И ПРОФИЛИ ИГРОКОВ" class="csm-title-xl" />
-                            <ui:VisualElement class="csm-row">
-                                <ui:Button name="BtnSquadShowMyTeam" text="Мой состав" class="csm-button csm-button--primary" />
-                                <ui:Button name="BtnSquadShowFreeAgents" text="Свободные агенты" class="csm-button" />
+                        <ui:VisualElement class="csm-view-header">
+                            <ui:Label name="SquadHeaderTitle" text="SQUAD &amp; PROFILES" class="csm-title-xl" />
+                            <ui:VisualElement class="csm-seg-group">
+                                <ui:Button name="BtnSquadShowMyTeam" text="My Roster" class="csm-seg-btn csm-seg-btn--active" />
+                                <ui:Button name="BtnSquadShowFreeAgents" text="Free Agents" class="csm-seg-btn" style="margin-right: 0;" />
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                            <ui:VisualElement class="csm-panel" style="width: 54%; margin-right: 14px;">
-                                <ui:Label name="SquadSummaryLabel" text="" class="csm-badge csm-badge--ct" style="margin-bottom: 10px; align-self: flex-start;" />
-                                <ui:ScrollView name="SquadListScroll" style="flex-grow: 1;" />
+                        <ui:VisualElement name="SquadEvalKpiRow" class="csm-kpi-grid" />
+                        <ui:VisualElement class="csm-split-row">
+                            <ui:VisualElement class="csm-panel" style="width: 50%;">
+                                <ui:VisualElement class="csm-row csm-gap-sm">
+                                    <ui:DropdownField name="DropSquadRoleFilter" label="Role" class="csm-input" style="width: 195px; margin-bottom: 0; margin-right: 10px;" />
+                                    <ui:DropdownField name="DropSquadSort" label="Sort" class="csm-input" style="width: 195px; margin-bottom: 0;" />
+                                </ui:VisualElement>
+                                <ui:ScrollView name="SquadListScroll" class="csm-grow" />
                             </ui:VisualElement>
-                            <ui:VisualElement class="csm-panel" style="width: 46%;">
-                                <ui:Label text="ПРОФИЛЬ ИГРОКА" class="csm-title-md" />
-                                <ui:ScrollView name="PlayerProfileScroll" style="flex-grow: 1;" />
+                            <ui:VisualElement class="csm-col-spacer" />
+                            <ui:VisualElement class="csm-panel" style="width: 50%;">
+                                <ui:VisualElement name="PlayerProfileHeaderHost" class="csm-gap-sm" />
+                                <ui:VisualElement name="PlayerProfileRadarHost" />
+                                <ui:VisualElement name="PlayerProfileSwHost" class="csm-gap-sm" />
+                                <ui:VisualElement class="csm-seg-group csm-gap-sm">
+                                    <ui:Button name="BtnProfileTabGameplay" text="Gameplay (13)" class="csm-seg-btn csm-seg-btn--active csm-grow" />
+                                    <ui:Button name="BtnProfileTabMental" text="Mental &amp; Roles" class="csm-seg-btn csm-grow" />
+                                    <ui:Button name="BtnProfileTabCareer" text="Career &amp; Maps" class="csm-seg-btn csm-grow" style="margin-right: 0;" />
+                                </ui:VisualElement>
+                                <ui:ScrollView name="PlayerProfileScroll" class="csm-grow" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- View: Matches (Instant + Live Text Commentary + Scoreboard) -->
+                    <!-- View: Matches (Broadcast Header + Scoreboard + 2D Viewer) -->
                     <ui:VisualElement name="ViewMatches" class="csm-grow csm-hidden">
-                        <ui:Label text="МАТЧ-ЦЕНТР (MATCH ENGINE)" class="csm-title-xl" />
-                        <ui:VisualElement class="csm-panel csm-gap-sm csm-row" style="flex-wrap: wrap;">
-                            <ui:DropdownField name="DropMatchOpponent" label="Соперник" class="csm-input" style="width: 320px; margin-bottom: 0; margin-right: 12px;" />
-                            <ui:DropdownField name="DropMatchFormat" label="Формат" class="csm-input" style="width: 200px; margin-bottom: 0; margin-right: 12px;" />
-                            <ui:Button name="BtnMatchInstant" text="Instant Simulation" class="csm-button csm-button--primary" />
-                            <ui:Button name="BtnMatchLive" text="Live Text Commentary" class="csm-button" />
-                            <ui:Button name="BtnMatchViewer2D" text="2D Match Viewer" class="csm-button" />
+                        <ui:VisualElement class="csm-view-header">
+                            <ui:Label name="MatchViewTitle" text="MATCH CENTER" class="csm-title-xl" />
+                            <ui:VisualElement class="csm-row">
+                                <ui:DropdownField name="DropMatchOpponent" label="Opponent" class="csm-input" style="width: 280px; margin-bottom: 0; margin-right: 8px;" />
+                                <ui:DropdownField name="DropMatchFormat" label="Format" class="csm-input" style="width: 155px; margin-bottom: 0; margin-right: 8px;" />
+                                <ui:Button name="BtnMatchInstant" text="Instant Sim" class="csm-button csm-button--primary" />
+                                <ui:Button name="BtnMatchLive" text="Live Text" class="csm-button" />
+                                <ui:Button name="BtnMatchViewer2D" text="2D Viewer" class="csm-button csm-button--ct" style="margin-right: 0;" />
+                            </ui:VisualElement>
                         </ui:VisualElement>
 
-                        <ui:VisualElement class="csm-panel csm-gap-sm">
-                            <ui:VisualElement class="csm-row" style="justify-content: space-between;">
-                                <ui:Label name="MatchHeaderScore" text="Выберите соперника и запустите матч" class="csm-title-md" style="margin-bottom: 0;" />
-                                <ui:VisualElement name="MatchLiveControls" class="csm-row csm-hidden">
-                                    <ui:Button name="BtnLiveNextRound" text="След. раунд" class="csm-button" />
-                                    <ui:Button name="BtnLiveToggleAuto" text="Пауза / Авто" class="csm-button" />
-                                    <ui:Button name="BtnLiveFinish" text="До конца карты" class="csm-button csm-button--primary" />
+                        <!-- Broadcast Scoreboard Header -->
+                        <ui:VisualElement class="csm-panel csm-panel--compact csm-gap-sm">
+                            <ui:VisualElement class="csm-row csm-space-between">
+                                <ui:VisualElement class="csm-row">
+                                    <ui:VisualElement name="MatchBadgeAHost" style="margin-right: 8px;" />
+                                    <ui:Label name="MatchHeaderScore" text="Select an opponent to start a match" class="csm-title-display" style="font-size: 17px;" />
+                                    <ui:VisualElement name="MatchBadgeBHost" style="margin-left: 8px;" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="csm-row">
+                                    <ui:VisualElement name="MatchLiveControls" class="csm-row csm-hidden" style="margin-right: 8px;">
+                                        <ui:Button name="BtnLiveNextRound" text="+1 Round" class="csm-button csm-button--sm" />
+                                        <ui:Button name="BtnLiveToggleAuto" text="Auto" class="csm-button csm-button--sm" />
+                                        <ui:Button name="BtnLiveFinish" text="Finish" class="csm-button csm-button--sm csm-button--primary" />
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="csm-seg-group">
+                                        <ui:Button name="BtnMatchViewScoreboard" text="Scoreboard" class="csm-seg-btn csm-seg-btn--active" />
+                                        <ui:Button name="BtnMatchView2D" text="2D Radar &amp; Live" class="csm-seg-btn" style="margin-right: 0;" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
-                            <ui:VisualElement name="MatchMapTabsRow" class="csm-row" style="margin-top: 8px;" />
+                            <ui:VisualElement name="MatchMapTabsRow" class="csm-row csm-wrap" style="margin-top: 6px;" />
                         </ui:VisualElement>
 
-                        <!-- 2D Match Viewer Panel -->
-                        <ui:VisualElement name="PanelMatchViewer2D" class="csm-panel csm-gap-sm csm-hidden">
-                            <ui:VisualElement class="csm-row" style="justify-content: space-between; margin-bottom: 8px;">
+                        <!-- SubMode A: Scoreboard & Round Timeline -->
+                        <ui:VisualElement name="PanelMatchScoreboard" class="csm-grow">
+                            <ui:VisualElement class="csm-panel csm-panel--compact csm-gap-sm">
+                                <ui:Label name="MatchRoundsTitle" text="ROUND TIMELINE" class="csm-title-md" style="margin-bottom: 4px;" />
+                                <ui:ScrollView name="MatchRoundsScroll" mode="Horizontal" style="min-height: 44px; max-height: 52px;" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-split-row">
+                                <ui:VisualElement class="csm-panel" style="width: 60%; padding: 0;">
+                                    <ui:VisualElement class="csm-table-header">
+                                        <ui:Label text="Player" style="width: 155px;" />
+                                        <ui:Label text="Role" style="width: 78px;" />
+                                        <ui:Label text="K-D" style="width: 58px;" />
+                                        <ui:Label text="A" style="width: 34px;" />
+                                        <ui:Label text="ADR" style="width: 52px;" />
+                                        <ui:Label text="KAST" style="width: 52px;" />
+                                        <ui:Label text="HS%" style="width: 48px;" />
+                                        <ui:Label text="Rating" style="width: 56px;" />
+                                    </ui:VisualElement>
+                                    <ui:ScrollView name="MatchScoreboardScroll" class="csm-grow" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="csm-col-spacer" />
+                                <ui:VisualElement class="csm-panel" style="width: 40%;">
+                                    <ui:Label name="MatchCommentaryTitle" text="LIVE COMMENTARY &amp; RECENT" class="csm-title-md" />
+                                    <ui:ScrollView name="MatchCommentaryScroll" class="csm-grow" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- SubMode B: 2D Match Viewer + Killfeed + Commentary -->
+                        <ui:VisualElement name="PanelMatchViewer2D" class="csm-grow csm-hidden">
+                            <ui:VisualElement class="csm-panel csm-panel--compact csm-row csm-space-between csm-gap-sm">
                                 <ui:VisualElement class="csm-row">
-                                    <ui:Label name="ViewerRoundTimerLabel" text="Round 1  |  1:55" class="csm-badge csm-badge--accent" />
-                                    <ui:Label name="ViewerEconomyLabel" text="T: FullBuy vs CT: FullBuy" class="csm-badge csm-badge--ct" />
+                                    <ui:Label name="ViewerRoundTimerLabel" text="R1 | 1:55" class="csm-badge csm-badge--accent" />
+                                    <ui:Label name="ViewerEconomyLabel" text="T vs CT" class="csm-badge csm-badge--ct" />
                                 </ui:VisualElement>
                                 <ui:VisualElement class="csm-row">
                                     <ui:DropdownField name="DropViewerPov" label="POV" class="csm-input" style="width: 210px; margin-bottom: 0; margin-right: 8px;" />
-                                    <ui:Button name="BtnViewerPrevRound" text="&lt;&lt; Раунд" class="csm-button" />
-                                    <ui:Button name="BtnViewerPlayPause" text="Пауза / Старт" class="csm-button csm-button--primary" />
-                                    <ui:Button name="BtnViewerSpeed" text="1x" class="csm-button" />
-                                    <ui:Button name="BtnViewerNextRound" text="Раунд &gt;&gt;" class="csm-button" />
+                                    <ui:Button name="BtnViewerPrevRound" text="&lt;&lt;" class="csm-button csm-button--sm" />
+                                    <ui:Button name="BtnViewerPlayPause" text="Play / Pause" class="csm-button csm-button--sm csm-button--primary" />
+                                    <ui:Button name="BtnViewerSpeed" text="1x" class="csm-button csm-button--sm" />
+                                    <ui:Button name="BtnViewerNextRound" text="&gt;&gt;" class="csm-button csm-button--sm" style="margin-right: 0;" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
-                            <ui:VisualElement name="MatchViewerCanvasHost" style="min-height: 290px;" />
-                        </ui:VisualElement>
-
-                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                            <ui:VisualElement class="csm-panel" style="width: 56%; margin-right: 14px;">
-                                <ui:Label text="СТАТИСТИКА КАРТЫ И РАУНДЫ" class="csm-title-md" />
-                                <ui:ScrollView name="MatchRoundsScroll" style="max-height: 95px; margin-bottom: 10px;" />
-                                <ui:VisualElement class="csm-table-row csm-table-header">
-                                    <ui:Label text="Игрок" style="width: 145px;" />
-                                    <ui:Label text="Role" style="width: 85px;" />
-                                    <ui:Label text="K-D" style="width: 65px;" />
-                                    <ui:Label text="A" style="width: 35px;" />
-                                    <ui:Label text="ADR" style="width: 55px;" />
-                                    <ui:Label text="KAST" style="width: 55px;" />
-                                    <ui:Label text="Rating" style="width: 55px;" />
+                            <ui:VisualElement class="csm-split-row">
+                                <ui:VisualElement name="MatchViewerCanvasHost" class="csm-panel csm-panel--compact" style="width: 64%;" />
+                                <ui:VisualElement class="csm-col-spacer" />
+                                <ui:VisualElement class="csm-panel" style="width: 36%;">
+                                    <ui:Label name="ViewerKillfeedTitle" text="ROUND KILLFEED &amp; EVENTS" class="csm-title-md" />
+                                    <ui:ScrollView name="ViewerEventsScroll" class="csm-grow" />
                                 </ui:VisualElement>
-                                <ui:ScrollView name="MatchScoreboardScroll" style="flex-grow: 1;" />
-                            </ui:VisualElement>
-
-                            <ui:VisualElement class="csm-panel" style="width: 44%;">
-                                <ui:Label text="LIVE TEXT COMMENTARY &amp; ИСТОРИЯ" class="csm-title-md" />
-                                <ui:ScrollView name="MatchCommentaryScroll" style="flex-grow: 1;" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Transfers & Scouting -->
                     <ui:VisualElement name="ViewTransfers" class="csm-grow csm-hidden">
-                        <ui:VisualElement class="csm-row" style="justify-content: space-between; margin-bottom: 8px;">
-                            <ui:Label text="ТРАНСФЕРНЫЙ РЫНОК И СКАУТИНГ" class="csm-title-xl" />
-                            <ui:VisualElement class="csm-row">
-                                <ui:Button name="BtnTrFilterAll" text="Все игроки" class="csm-button csm-button--primary" />
-                                <ui:Button name="BtnTrFilterFA" text="Свободные агенты" class="csm-button" />
-                                <ui:Button name="BtnTrFilterListed" text="На трансфере" class="csm-button" />
-                                <ui:Button name="BtnTrFilterMyRoster" text="Мои контракты" class="csm-button" />
+                        <ui:VisualElement class="csm-view-header">
+                            <ui:Label name="TransfersHeaderTitle" text="TRANSFERS &amp; SCOUTING" class="csm-title-xl" />
+                            <ui:VisualElement class="csm-seg-group">
+                                <ui:Button name="BtnTrFilterAll" text="All" class="csm-seg-btn csm-seg-btn--active" />
+                                <ui:Button name="BtnTrFilterFA" text="Free Agents" class="csm-seg-btn" />
+                                <ui:Button name="BtnTrFilterListed" text="Listed" class="csm-seg-btn" />
+                                <ui:Button name="BtnTrFilterMyRoster" text="My Roster" class="csm-seg-btn" style="margin-right: 0;" />
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                            <ui:VisualElement class="csm-panel" style="width: 55%; margin-right: 14px;">
-                                <ui:TextField name="InputTransferSearch" label="Поиск игрока" value="" class="csm-input" />
-                                <ui:ScrollView name="TransfersMarketScroll" style="flex-grow: 1;" />
+                        <ui:VisualElement class="csm-split-row">
+                            <ui:VisualElement class="csm-panel" style="width: 55%;">
+                                <ui:VisualElement class="csm-row csm-gap-sm">
+                                    <ui:TextField name="InputTransferSearch" label="" value="" class="csm-input csm-grow" style="margin-bottom: 0; margin-right: 8px;" />
+                                    <ui:DropdownField name="DropTrRoleFilter" label="" class="csm-input" style="width: 120px; margin-bottom: 0; margin-right: 8px;" />
+                                    <ui:DropdownField name="DropTrSort" label="" class="csm-input" style="width: 120px; margin-bottom: 0;" />
+                                </ui:VisualElement>
+                                <ui:ScrollView name="TransfersMarketScroll" class="csm-grow" />
+                                <ui:VisualElement class="csm-row csm-space-between" style="margin-top: 8px;">
+                                    <ui:Button name="BtnTrPrevPage" text="Prev" class="csm-button csm-button--sm" />
+                                    <ui:Label name="TrPageLabel" text="Page 1 / 1" class="csm-label-muted" />
+                                    <ui:Button name="BtnTrNextPage" text="Next" class="csm-button csm-button--sm" style="margin-right: 0;" />
+                                </ui:VisualElement>
                             </ui:VisualElement>
+                            <ui:VisualElement class="csm-col-spacer" />
                             <ui:VisualElement class="csm-panel" style="width: 45%;">
-                                <ui:Label text="ПЕРЕГОВОРЫ И СКАУТ-ОТЧЁТ" class="csm-title-md" />
-                                <ui:Label name="TransferTargetSummary" text="Выберите игрока слева" style="white-space: normal; margin-bottom: 10px;" />
-                                <ui:VisualElement class="csm-row" style="margin-bottom: 10px;">
-                                    <ui:Button name="BtnScoutTarget" text="Отправить скаута" class="csm-button" />
+                                <ui:Label name="TrNegTitle" text="NEGOTIATIONS &amp; SCOUT" class="csm-title-md" />
+                                <ui:VisualElement name="TransferDossierHost" class="csm-well csm-gap-sm" />
+                                <ui:VisualElement class="csm-row csm-gap-sm">
+                                    <ui:Button name="BtnScoutTarget" text="Send Scout" class="csm-button csm-button--ct" />
+                                    <ui:Label name="TransferExpectationsLabel" text="" class="csm-label-muted" />
                                 </ui:VisualElement>
-                                <ui:TextField name="InputOfferFee" label="Сумма / Выкуп ($)" value="50000" class="csm-input" />
-                                <ui:TextField name="InputOfferSalary" label="Зарплата ($/мес)" value="3000" class="csm-input" />
-                                <ui:DropdownField name="DropOfferYears" label="Срок (лет)" class="csm-input" />
-                                <ui:DropdownField name="DropOfferRole" label="Роль в составе" class="csm-input" />
-                                <ui:VisualElement class="csm-row" style="margin-top: 8px; flex-wrap: wrap;">
-                                    <ui:Button name="BtnExecuteBuyOrSign" text="Подписать / Купить" class="csm-button csm-button--primary" />
-                                    <ui:Button name="BtnExecuteLoan" text="Аренда (3 мес)" class="csm-button" />
-                                    <ui:Button name="BtnRenewContract" text="Продлить контракт" class="csm-button" />
-                                    <ui:Button name="BtnToggleTransferList" text="На трансфер" class="csm-button" />
-                                    <ui:Button name="BtnReleasePlayer" text="Расторгнуть" class="csm-button" />
+                                <ui:TextField name="InputOfferFee" label="Fee ($)" value="50000" class="csm-input" />
+                                <ui:TextField name="InputOfferSalary" label="Salary ($/mo)" value="3000" class="csm-input" />
+                                <ui:DropdownField name="DropOfferYears" label="Term" class="csm-input" />
+                                <ui:DropdownField name="DropOfferRole" label="Role" class="csm-input" />
+                                <ui:VisualElement class="csm-row csm-wrap" style="margin-top: 4px;">
+                                    <ui:Button name="BtnExecuteBuyOrSign" text="Sign / Buy" class="csm-button csm-button--primary" style="margin-bottom: 4px;" />
+                                    <ui:Button name="BtnExecuteLoan" text="Loan" class="csm-button" style="margin-bottom: 4px;" />
+                                    <ui:Button name="BtnRenewContract" text="Renew" class="csm-button" style="margin-bottom: 4px;" />
+                                    <ui:Button name="BtnToggleTransferList" text="Transfer List" class="csm-button" style="margin-bottom: 4px;" />
+                                    <ui:Button name="BtnReleasePlayer" text="Release" class="csm-button csm-button--danger" style="margin-bottom: 4px;" />
                                 </ui:VisualElement>
-                                <ui:Label text="ТРАНСФЕРНЫЕ СЛУХИ" class="csm-title-md" style="margin-top: 14px;" />
-                                <ui:ScrollView name="TransferRumorsScroll" style="flex-grow: 1;" />
+                                <ui:Label name="TrRumorsTitle" text="TRANSFER RUMORS" class="csm-section-label" />
+                                <ui:ScrollView name="TransferRumorsScroll" class="csm-grow" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Training -->
                     <ui:VisualElement name="ViewTraining" class="csm-grow csm-hidden">
-                        <ui:VisualElement class="csm-row" style="justify-content: space-between; margin-bottom: 8px;">
-                            <ui:Label text="ПЛАНИРОВЩИК ТРЕНИРОВОК И БУТКЕМПЫ" class="csm-title-xl" />
+                        <ui:VisualElement class="csm-view-header">
+                            <ui:Label name="TrainingHeaderTitle" text="TRAINING PLANNER" class="csm-title-xl" />
                             <ui:VisualElement class="csm-row">
-                                <ui:Button name="BtnBootcamp7" text="Буткемп 7 дней" class="csm-button csm-button--primary" />
-                                <ui:Button name="BtnBootcamp14" text="Буткемп 14 дней" class="csm-button" />
+                                <ui:Button name="BtnTrnPresetBalanced" text="Balanced" class="csm-button csm-button--sm" />
+                                <ui:Button name="BtnTrnPresetIntense" text="Prep" class="csm-button csm-button--sm" />
+                                <ui:Button name="BtnTrnPresetRecovery" text="Recovery" class="csm-button csm-button--sm" />
+                                <ui:Button name="BtnBootcamp7" text="Bootcamp 7d" class="csm-button csm-button--primary" />
+                                <ui:Button name="BtnBootcamp14" text="Bootcamp 14d" class="csm-button" style="margin-right: 0;" />
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:Label name="TrainingStatusBanner" text="" class="csm-badge csm-badge--ct" style="margin-bottom: 10px; align-self: flex-start;" />
-                        <ui:ScrollView name="TrainingScheduleScroll" class="csm-panel" style="flex-grow: 1;" />
+                        <ui:VisualElement name="TrainingKpiRow" class="csm-kpi-grid" />
+                        <ui:ScrollView name="TrainingScheduleScroll" class="csm-panel csm-grow" />
                     </ui:VisualElement>
 
-                    <!-- View: Tactics -->
+                    <!-- View: Tactics (Fixed 44% + 56% split) -->
                     <ui:VisualElement name="ViewTactics" class="csm-grow csm-hidden">
-                        <ui:Label text="ТАКТИЧЕСКИЙ ШТАБ" class="csm-title-xl" />
-                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                            <ui:VisualElement class="csm-panel" style="width: 58%; margin-right: 14px;">
-                                <ui:DropdownField name="DropTacticMap" label="Карта" class="csm-input" />
-                                <ui:DropdownField name="DropTacticCallT" label="Базовая атака (T)" class="csm-input" />
-                                <ui:DropdownField name="DropTacticCallCT" label="Базовая защита (CT)" class="csm-input" />
-                                <ui:DropdownField name="DropTacticPistolT" label="Пистолетка (T)" class="csm-input" />
-                                <ui:DropdownField name="DropTacticPistolCT" label="Пистолетка (CT)" class="csm-input" />
-                                <ui:DropdownField name="DropTacticEco" label="Экономика" class="csm-input" />
-                                <ui:SliderInt name="SliderTacticAggression" label="Агрессия" lowValue="0" highValue="100" value="50" class="csm-input" />
-                                <ui:SliderInt name="SliderTacticUtility" label="Приоритет гранат" lowValue="0" highValue="100" value="60" class="csm-input" />
-                                <ui:TextField name="InputTacticPresetName" label="Имя пресета" value="Aggressive Default" class="csm-input" />
-                                <ui:Button name="BtnSaveTacticPreset" text="Сохранить стратегию в пресет" class="csm-button csm-button--primary" style="margin-top: 6px;" />
+                        <ui:Label name="TacticsHeaderTitle" text="TACTICAL HQ" class="csm-title-xl" />
+                        <ui:VisualElement class="csm-split-row">
+                            <ui:VisualElement class="csm-panel" style="width: 44%;">
+                                <ui:Label name="TacticsConfigTitle" text="STRATEGY &amp; ECONOMY" class="csm-title-md" />
+                                <ui:DropdownField name="DropTacticMap" label="Map" class="csm-input" />
+                                <ui:DropdownField name="DropTacticCallT" label="Default T" class="csm-input" />
+                                <ui:DropdownField name="DropTacticCallCT" label="Default CT" class="csm-input" />
+                                <ui:DropdownField name="DropTacticPistolT" label="Pistol T" class="csm-input" />
+                                <ui:DropdownField name="DropTacticPistolCT" label="Pistol CT" class="csm-input" />
+                                <ui:DropdownField name="DropTacticEco" label="Economy" class="csm-input" />
+                                <ui:SliderInt name="SliderTacticAggression" label="Aggression" lowValue="0" highValue="100" value="50" class="csm-input" />
+                                <ui:SliderInt name="SliderTacticUtility" label="Utility" lowValue="0" highValue="100" value="60" class="csm-input" />
+                                <ui:VisualElement class="csm-well" style="margin-top: 6px;">
+                                    <ui:TextField name="InputTacticPresetName" label="Preset" value="Aggressive Default" class="csm-input" />
+                                    <ui:Button name="BtnSaveTacticPreset" text="Save Preset" class="csm-button csm-button--primary" style="margin-right: 0;" />
+                                </ui:VisualElement>
                             </ui:VisualElement>
-                            <ui:VisualElement class="csm-panel" style="width: 48%;">
-                                <ui:Label text="ИНТЕРАКТИВНАЯ СХЕМА КАРТЫ (КЛИК ПО ТОЧКЕ)" class="csm-title-md" />
-                                <ui:VisualElement name="TacticalBoardHost" style="min-height: 250px; margin-bottom: 10px;" />
-                                <ui:Label text="СОХРАНЁННЫЕ СТРАТЕГИИ" class="csm-title-md" />
-                                <ui:ScrollView name="TacticPresetsScroll" style="flex-grow: 1;" />
+                            <ui:VisualElement class="csm-col-spacer" />
+                            <ui:VisualElement class="csm-panel" style="width: 56%;">
+                                <ui:VisualElement class="csm-row csm-space-between csm-gap-xs">
+                                    <ui:Label name="TacticsBoardTitle" text="TACTICAL BOARD" class="csm-title-md" style="margin-bottom: 0;" />
+                                    <ui:VisualElement class="csm-seg-group">
+                                        <ui:Button name="BtnTacLayerBoth" text="Both" class="csm-seg-btn csm-seg-btn--active" />
+                                        <ui:Button name="BtnTacLayerT" text="T" class="csm-seg-btn" />
+                                        <ui:Button name="BtnTacLayerCT" text="CT" class="csm-seg-btn" style="margin-right: 0;" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement name="TacticalBoardHost" style="min-height: 295px; margin-bottom: 10px;" />
+                                <ui:Label name="TacticsPresetsTitle" text="SAVED PRESETS" class="csm-title-md" />
+                                <ui:ScrollView name="TacticPresetsScroll" class="csm-grow" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Staff -->
                     <ui:VisualElement name="ViewStaff" class="csm-grow csm-hidden">
-                        <ui:Label text="ПЕРСОНАЛ ОРГАНИЗАЦИИ" class="csm-title-xl" />
-                        <ui:Label name="StaffModifiersLabel" text="" class="csm-badge csm-badge--ct" style="margin-bottom: 10px; align-self: flex-start;" />
-                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                            <ui:VisualElement class="csm-panel" style="width: 48%; margin-right: 14px;">
-                                <ui:Label text="ТЕКУЩИЙ ШТАТ" class="csm-title-md" />
-                                <ui:ScrollView name="OrgStaffScroll" style="flex-grow: 1;" />
+                        <ui:Label name="StaffHeaderTitle" text="ORGANIZATION STAFF" class="csm-title-xl" />
+                        <ui:VisualElement name="StaffKpiRow" class="csm-kpi-grid" />
+                        <ui:VisualElement class="csm-split-row">
+                            <ui:VisualElement class="csm-panel" style="width: 48%;">
+                                <ui:Label name="StaffCurrentTitle" text="CURRENT STAFF (8)" class="csm-title-md" />
+                                <ui:ScrollView name="OrgStaffScroll" class="csm-grow" />
                             </ui:VisualElement>
+                            <ui:VisualElement class="csm-col-spacer" />
                             <ui:VisualElement class="csm-panel" style="width: 52%;">
-                                <ui:Label text="РЫНОК СПЕЦИАЛИСТОВ" class="csm-title-md" />
-                                <ui:ScrollView name="MarketStaffScroll" style="flex-grow: 1;" />
+                                <ui:VisualElement class="csm-row csm-space-between csm-gap-xs">
+                                    <ui:Label name="StaffMarketTitle" text="STAFF MARKET" class="csm-title-md" style="margin-bottom: 0;" />
+                                    <ui:DropdownField name="DropStaffRoleFilter" label="" class="csm-input" style="width: 175px; margin-bottom: 0;" />
+                                </ui:VisualElement>
+                                <ui:ScrollView name="MarketStaffScroll" class="csm-grow" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Finance, Sponsors, Infrastructure & Academy -->
                     <ui:VisualElement name="ViewFinance" class="csm-grow csm-hidden">
-                        <ui:Label text="ФИНАНСЫ, СПОНСОРЫ И АКАДЕМИЯ" class="csm-title-xl" />
-                        <ui:Label name="FinanceForecastBanner" text="" class="csm-badge csm-badge--ct" style="margin-bottom: 10px; align-self: flex-start;" />
-                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                            <ui:VisualElement class="csm-panel" style="width: 34%; margin-right: 12px;">
-                                <ui:Label text="СПОНСОРЫ И ПРЕДЛОЖЕНИЯ" class="csm-title-md" />
-                                <ui:ScrollView name="FinanceSponsorsScroll" style="flex-grow: 1;" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="csm-panel" style="width: 33%; margin-right: 12px;">
-                                <ui:Label text="ИНФРАСТРУКТУРА И КРЕДИТЫ" class="csm-title-md" />
-                                <ui:ScrollView name="FinanceInfraScroll" style="flex-grow: 1; margin-bottom: 8px;" />
-                                <ui:VisualElement class="csm-row">
-                                    <ui:Button name="BtnTakeLoanSmall" text="Кредит $100k (12м)" class="csm-button" />
-                                    <ui:Button name="BtnRefreshSponsorOffers" text="Обновить спонсоров" class="csm-button" />
+                        <ui:Label name="FinanceHeaderTitle" text="FINANCE &amp; ACADEMY" class="csm-title-xl" />
+                        <ui:VisualElement name="FinanceKpiRow" class="csm-kpi-grid" />
+                        <ui:VisualElement class="csm-split-row">
+                            <ui:VisualElement class="csm-panel" style="width: 34%;">
+                                <ui:VisualElement class="csm-row csm-space-between csm-gap-xs">
+                                    <ui:Label name="FinanceSponsorsTitle" text="SPONSORS" class="csm-title-md" style="margin-bottom: 0;" />
+                                    <ui:Button name="BtnRefreshSponsorOffers" text="Refresh" class="csm-button csm-button--sm" style="margin-right: 0;" />
                                 </ui:VisualElement>
+                                <ui:ScrollView name="FinanceSponsorsScroll" class="csm-grow" />
                             </ui:VisualElement>
+                            <ui:VisualElement class="csm-col-spacer" />
                             <ui:VisualElement class="csm-panel" style="width: 33%;">
-                                <ui:Label text="МОЛОДЁЖНАЯ АКАДЕМИЯ И ОТЧЁТЫ" class="csm-title-md" />
-                                <ui:Button name="BtnRecruitAcademy" text="Набрать юниора в академию" class="csm-button csm-button--primary" style="margin-bottom: 8px;" />
-                                <ui:ScrollView name="FinanceAcademyReportsScroll" style="flex-grow: 1;" />
+                                <ui:VisualElement class="csm-row csm-space-between csm-gap-xs">
+                                    <ui:Label name="FinanceInfraTitle" text="FACILITIES &amp; LOANS" class="csm-title-md" style="margin-bottom: 0;" />
+                                    <ui:Button name="BtnTakeLoanSmall" text="Loan $100k" class="csm-button csm-button--sm" style="margin-right: 0;" />
+                                </ui:VisualElement>
+                                <ui:ScrollView name="FinanceInfraScroll" class="csm-grow" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-col-spacer" />
+                            <ui:VisualElement class="csm-panel" style="width: 33%;">
+                                <ui:VisualElement class="csm-row csm-space-between csm-gap-xs">
+                                    <ui:Label name="FinanceAcademyTitle" text="ACADEMY &amp; P&amp;L" class="csm-title-md" style="margin-bottom: 0;" />
+                                    <ui:Button name="BtnRecruitAcademy" text="Recruit" class="csm-button csm-button--sm csm-button--primary" style="margin-right: 0;" />
+                                </ui:VisualElement>
+                                <ui:VisualElement name="FinancePnlChartHost" />
+                                <ui:ScrollView name="FinanceAcademyReportsScroll" class="csm-grow" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Social Media & PR -->
                     <ui:VisualElement name="ViewSocial" class="csm-grow csm-hidden">
-                        <ui:Label text="СОЦИАЛЬНЫЕ СЕТИ И МЕДИА" class="csm-title-xl" />
-                        <ui:Label name="SocialMetricsBanner" text="" class="csm-badge csm-badge--accent" style="margin-bottom: 10px; align-self: flex-start;" />
-                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                            <ui:VisualElement class="csm-panel" style="width: 42%; margin-right: 14px;">
-                                <ui:Label text="ПУБЛИКАЦИИ И PR-КАМПАНИИ" class="csm-title-md" />
-                                <ui:DropdownField name="DropPostType" label="Тип поста" class="csm-input" />
-                                <ui:TextField name="InputPostContent" label="Текст поста" value="" class="csm-input" />
-                                <ui:Button name="BtnPublishPost" text="Опубликовать пост" class="csm-button csm-button--primary" style="margin-bottom: 12px;" />
-                                <ui:Label text="ИНТЕРВЬЮ И РЕКЛАМА" class="csm-title-md" />
-                                <ui:VisualElement class="csm-row" style="flex-wrap: wrap;">
-                                    <ui:Button name="BtnInterviewHumble" text="Скромное интервью" class="csm-button" />
-                                    <ui:Button name="BtnInterviewConfident" text="Уверенное интервью" class="csm-button" />
-                                    <ui:Button name="BtnInterviewTrash" text="Дерзкий вызов" class="csm-button" />
-                                    <ui:Button name="BtnRunAdCampaign" text="Реклама ($15k)" class="csm-button csm-button--primary" />
+                        <ui:Label name="SocialHeaderTitle" text="SOCIAL MEDIA &amp; PR" class="csm-title-xl" />
+                        <ui:VisualElement name="SocialKpiRow" class="csm-kpi-grid" />
+                        <ui:VisualElement class="csm-split-row">
+                            <ui:VisualElement class="csm-panel" style="width: 40%;">
+                                <ui:Label name="SocialComposerTitle" text="PUBLISH &amp; PR" class="csm-title-md" />
+                                <ui:DropdownField name="DropPostType" label="Type" class="csm-input" />
+                                <ui:TextField name="InputPostContent" label="Text" value="" class="csm-input" />
+                                <ui:Button name="BtnPublishPost" text="Publish" class="csm-button csm-button--primary csm-gap-md" style="margin-right: 0;" />
+                                <ui:Label name="SocialInterviewsTitle" text="INTERVIEWS &amp; ADS" class="csm-title-md" />
+                                <ui:VisualElement class="csm-row csm-wrap">
+                                    <ui:Button name="BtnInterviewHumble" text="Humble" class="csm-button" style="margin-bottom: 6px;" />
+                                    <ui:Button name="BtnInterviewConfident" text="Confident" class="csm-button" style="margin-bottom: 6px;" />
+                                    <ui:Button name="BtnInterviewTrash" text="Trash Talk" class="csm-button" style="margin-bottom: 6px;" />
+                                    <ui:Button name="BtnRunAdCampaign" text="Ad Campaign" class="csm-button csm-button--primary" style="margin-bottom: 6px;" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
-                            <ui:VisualElement class="csm-panel" style="width: 58%;">
-                                <ui:Label text="ЛЕНТА СОЦИАЛЬНОЙ СЕТИ" class="csm-title-md" />
-                                <ui:ScrollView name="SocialFeedScroll" style="flex-grow: 1;" />
+                            <ui:VisualElement class="csm-col-spacer" />
+                            <ui:VisualElement class="csm-panel" style="width: 60%;">
+                                <ui:Label name="SocialFeedTitle" text="SOCIAL FEED" class="csm-title-md" />
+                                <ui:ScrollView name="SocialFeedScroll" class="csm-grow" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Analytics Center -->
                     <ui:VisualElement name="ViewAnalytics" class="csm-grow csm-hidden">
-                        <ui:Label text="АНАЛИТИЧЕСКИЙ ЦЕНТР" class="csm-title-xl" />
-                        <ui:Label name="AnalyticsKpiBanner" text="" class="csm-badge csm-badge--ct" style="margin-bottom: 10px; align-self: flex-start;" />
-                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
-                            <ui:VisualElement class="csm-panel" style="width: 34%; margin-right: 12px;">
-                                <ui:ScrollView name="AnalyticsMapsScroll" style="flex-grow: 1;" />
+                        <ui:Label name="AnalyticsHeaderTitle" text="ANALYTICS CENTER" class="csm-title-xl" />
+                        <ui:VisualElement name="AnalyticsKpiRow" class="csm-kpi-grid" />
+                        <ui:VisualElement class="csm-split-row">
+                            <ui:VisualElement class="csm-panel" style="width: 32%;">
+                                <ui:Label name="AnaMapsTitle" text="MAP POOL &amp; P&amp;L" class="csm-title-md" />
+                                <ui:VisualElement name="AnalyticsPnlChartHost" />
+                                <ui:ScrollView name="AnalyticsMapsScroll" class="csm-grow" />
                             </ui:VisualElement>
-                            <ui:VisualElement class="csm-panel" style="width: 35%; margin-right: 12px;">
-                                <ui:Label text="СРАВНЕНИЕ ИГРОКОВ" class="csm-title-md" />
-                                <ui:DropdownField name="DropComparePlayerA" label="Игрок A" class="csm-input" />
-                                <ui:DropdownField name="DropComparePlayerB" label="Игрок B" class="csm-input" />
-                                <ui:ScrollView name="AnalyticsCompareScroll" style="flex-grow: 1;" />
+                            <ui:VisualElement class="csm-col-spacer" />
+                            <ui:VisualElement class="csm-panel" style="width: 37%;">
+                                <ui:Label name="AnaCompareTitle" text="PLAYER COMPARISON" class="csm-title-md" />
+                                <ui:DropdownField name="DropComparePlayerA" label="Player A" class="csm-input" />
+                                <ui:DropdownField name="DropComparePlayerB" label="Player B" class="csm-input" />
+                                <ui:VisualElement name="AnalyticsRadarHost" />
+                                <ui:ScrollView name="AnalyticsCompareScroll" class="csm-grow" />
                             </ui:VisualElement>
+                            <ui:VisualElement class="csm-col-spacer" />
                             <ui:VisualElement class="csm-panel" style="width: 31%;">
-                                <ui:Label text="ДОСЬЕ НА СОПЕРНИКА" class="csm-title-md" />
-                                <ui:DropdownField name="DropAnalyticsOpponent" label="Команда" class="csm-input" />
-                                <ui:Label name="AnalyticsOpponentDossier" text="" class="csm-card" style="white-space: normal;" />
+                                <ui:Label name="AnaDossierTitle" text="OPPONENT DOSSIER" class="csm-title-md" />
+                                <ui:DropdownField name="DropAnalyticsOpponent" label="Team" class="csm-input" />
+                                <ui:ScrollView name="AnalyticsOpponentScroll" class="csm-grow" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Save / Load -->
                     <ui:VisualElement name="ViewSaveLoad" class="csm-grow csm-hidden">
-                        <ui:Label text="СОХРАНЕНИЯ И ЗАГРУЗКА" class="csm-title-xl" />
-                        <ui:VisualElement class="csm-panel csm-gap-sm csm-row">
-                            <ui:TextField name="InputSaveSlotName" label="Имя слота" value="manual_slot_1" class="csm-input" style="width: 320px; margin-bottom: 0; margin-right: 10px;" />
-                            <ui:Button name="BtnSaveCustomSlot" text="Сохранить в слот" class="csm-button csm-button--primary" />
+                        <ui:Label name="SaveLoadHeaderTitle" text="SAVE &amp; LOAD" class="csm-title-xl" />
+                        <ui:VisualElement class="csm-panel csm-panel--compact csm-row csm-gap-sm">
+                            <ui:TextField name="InputSaveSlotName" label="Slot Name" value="manual_slot_1" class="csm-input" style="width: 340px; margin-bottom: 0; margin-right: 10px;" />
+                            <ui:Button name="BtnSaveCustomSlot" text="Save to Slot" class="csm-button csm-button--primary" />
                         </ui:VisualElement>
-                        <ui:ScrollView name="CampaignSavesScroll" class="csm-panel" style="flex-grow: 1;" />
+                        <ui:ScrollView name="CampaignSavesScroll" class="csm-panel csm-grow" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

@@ -37,8 +37,12 @@ namespace CSManager.Simulation.Players
                 }
             }
 
-            // 1. Place historical players whose DebutYear <= startDate.Year (skip already-retired legends from much earlier eras)
-            IReadOnlyList<HistoricalPlayerTemplate> historical = HistoricalPlayerCatalog.GetAllTemplates();
+            // 1. Place historical players whose DebutYear <= startDate.Year
+            // Sort by DebutYear descending so modern campaign starts get contemporary lineups on clubs first,
+            // while classic starts (where modern stars aren't active yet) naturally get classic lineups.
+            var historical = new List<HistoricalPlayerTemplate>(HistoricalPlayerCatalog.GetAllTemplates());
+            historical.Sort((a, b) => b.DebutYear.CompareTo(a.DebutYear));
+
             for (int i = 0; i < historical.Count; i++)
             {
                 HistoricalPlayerTemplate tpl = historical[i];
@@ -58,13 +62,25 @@ namespace CSManager.Simulation.Players
                 state.SpawnedHistoricalPlayerIds.Add(tpl.TemplateId);
 
                 if (!string.IsNullOrEmpty(tpl.PreferredOrgTemplateId) &&
-                    teamsByOrgId.TryGetValue(tpl.PreferredOrgTemplateId, out Team preferredTeam) &&
-                    preferredTeam.StarterSlots.Count < 5)
+                    teamsByOrgId.TryGetValue(tpl.PreferredOrgTemplateId, out Team preferredTeam))
                 {
-                    AddPlayerToTeam(player, preferredTeam, tpl.PrimaryRole, RosterStatus.Starter, startDate, state, rng);
+                    if (preferredTeam.StarterSlots.Count < 5)
+                    {
+                        AddPlayerToTeam(player, preferredTeam, tpl.PrimaryRole, RosterStatus.Starter, startDate, state, rng);
+                    }
+                    else if (preferredTeam.RosterPlayerIds.Count < 6 && preferredTeam.Tier <= TeamTier.Tier2)
+                    {
+                        AddPlayerToTeam(player, preferredTeam, tpl.PrimaryRole, RosterStatus.Bench, startDate, state, rng);
+                    }
                 }
 
                 state.Players.Add(player);
+            }
+
+            // 1b. Ensure any historical team with bench players promotes a missing IGL or AWPer into StarterSlots
+            for (int i = 0; i < state.Teams.Count; i++)
+            {
+                EnsureCoreRolesFromBench(state, state.Teams[i]);
             }
 
             // 2. Fill every team up to 5 role-balanced starters + optional 6th sub for Tier1/Tier2
@@ -199,6 +215,63 @@ namespace CSManager.Simulation.Players
                     PlayerId = player.Id,
                     AssignedRole = assignedRole
                 });
+            }
+        }
+
+        private static void EnsureCoreRolesFromBench(WorldState state, Team team)
+        {
+            if (team == null || team.StarterSlots.Count == 0 || team.RosterPlayerIds.Count <= team.StarterSlots.Count)
+            {
+                return;
+            }
+
+            PlayerRole[] required = { PlayerRole.IGL, PlayerRole.AWPer };
+            for (int r = 0; r < required.Length; r++)
+            {
+                PlayerRole need = required[r];
+                bool hasRole = team.StarterSlots.Exists(s => s.AssignedRole == need);
+                if (hasRole) continue;
+
+                Player benchCandidate = null;
+                for (int p = 0; p < team.RosterPlayerIds.Count; p++)
+                {
+                    string pid = team.RosterPlayerIds[p];
+                    if (team.StarterSlots.Exists(s => s.PlayerId == pid)) continue;
+                    Player candidate = state.Players.Find(x => x.Id == pid);
+                    if (candidate != null && (candidate.PrimaryRole == need || candidate.SecondaryRole == need))
+                    {
+                        benchCandidate = candidate;
+                        break;
+                    }
+                }
+
+                if (benchCandidate == null) continue;
+
+                // Swap out a starter whose role is duplicated or non-IGL/AWPer
+                int swapIdx = -1;
+                for (int s = team.StarterSlots.Count - 1; s >= 0; s--)
+                {
+                    PlayerRole role = team.StarterSlots[s].AssignedRole;
+                    if (role != PlayerRole.IGL && role != PlayerRole.AWPer)
+                    {
+                        swapIdx = s;
+                        break;
+                    }
+                }
+
+                if (swapIdx >= 0)
+                {
+                    string demotedId = team.StarterSlots[swapIdx].PlayerId;
+                    Player demoted = state.Players.Find(x => x.Id == demotedId);
+                    if (demoted != null) demoted.Status = RosterStatus.Bench;
+
+                    benchCandidate.Status = RosterStatus.Starter;
+                    team.StarterSlots[swapIdx] = new TeamRoleSlot
+                    {
+                        PlayerId = benchCandidate.Id,
+                        AssignedRole = need
+                    };
+                }
             }
         }
 

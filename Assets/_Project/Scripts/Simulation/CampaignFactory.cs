@@ -24,13 +24,22 @@ namespace CSManager.Simulation
         private static readonly string[] ProceduralPrefixes =
         {
             "Nova", "Iron", "Apex", "Zero", "Pulse", "Vortex", "Shadow", "Cobalt",
-            "Arctic", "Crimson", "Delta", "Vertex", "Horizon", "Titan", "Valiant", "Kinetic"
+            "Arctic", "Crimson", "Delta", "Vertex", "Horizon", "Titan", "Valiant", "Kinetic",
+            "Nord", "Boreal", "Phantom", "Ember", "Storm", "Vanguard", "Solar", "Obsidian",
+            "Hyper", "Nexus", "Vector", "Aegis", "Spectra", "Onyx", "Rift", "Strife"
         };
 
         private static readonly string[] ProceduralSuffixes =
         {
             "Esports", "Gaming", "United", "Five", "Syndicate", "Collective", "Legion", "Club",
-            "Force", "Unit", "Crew", "Division", "Core", "Works", "Squad", "Pro"
+            "Force", "Unit", "Crew", "Division", "Core", "Works", "Squad", "Pro",
+            "Clan", "Academy", "Rising", "Network", "House", "Stars", "Dynamic", "Project"
+        };
+
+        private static readonly string[] ProceduralColors =
+        {
+            "#38BDF8", "#F59E0B", "#EF4444", "#22C55E", "#8B5CF6", "#EC4899",
+            "#14B8A6", "#F97316", "#6366F1", "#EAB308", "#06B6D4", "#84CC16"
         };
 
         public static WorldState CreateNewCampaign(CampaignCreateConfig config)
@@ -163,8 +172,8 @@ namespace CSManager.Simulation
                     Region = region,
                     CountryCode = RegionToDefaultCountry(region),
                     FoundedDateIso = startDate.AddDays(-rng.Range(30, 720)).ToIsoString(),
-                    LogoPresetId = "logo_generic",
-                    Colors = new BrandColors("#64748B", "#0F172A", "#F8FAFC"),
+                    LogoPresetId = "logo_shield_01",
+                    Colors = new BrandColors(ProceduralColors[rng.NextInt(ProceduralColors.Length)], "#0F172A", "#F8FAFC"),
                     Balance = Math.Round(rng.Range(25_000, 450_000) * ruleset.EconomyScaleMultiplier, 0),
                     Reputation = rep,
                     FanBase = rep * rng.Range(15, 50),

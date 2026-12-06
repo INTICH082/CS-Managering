@@ -24,8 +24,8 @@ namespace CSManager.Simulation.Competitions
             if (state == null) return;
             if (state.ActiveTournaments == null) state.ActiveTournaments = new List<Tournament>();
 
-            // Keep at least 4 upcoming/active tournaments scheduled within the next 90 days
-            if (state.ActiveTournaments.Count >= 4) return;
+            // Keep a rich global circuit of at least 6 active/upcoming tournaments across tiers
+            if (state.ActiveTournaments.Count >= 6) return;
 
             float eraScale = state.ActiveRuleset != null ? state.ActiveRuleset.EconomyScaleMultiplier : 1f;
             bool vrs = state.ActiveRuleset != null && state.ActiveRuleset.HasVrsRanking;
@@ -33,95 +33,111 @@ namespace CSManager.Simulation.Competitions
 
             Team playerTeam = FindPlayerMainTeam(state);
             EsportsRegion playerRegion = playerTeam != null ? playerTeam.Region : EsportsRegion.Europe;
+            IReadOnlyList<TournamentBlueprint> blueprints = TournamentCatalog.GetAllBlueprints();
 
-            // 1. Open Local / Regional Cup (accessible to Tier3/Amateur & Player underdog!)
-            if (!state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.RegionalCup || t.Tier == TournamentTier.LocalCup))
+            // 1. Accessible Local / Regional Cup in player's region (starts quickly so campaigns have immediate action)
+            if (!state.ActiveTournaments.Exists(t => (t.Tier == TournamentTier.RegionalCup || t.Tier == TournamentTier.LocalCup) && t.RegionFilter == playerRegion))
             {
-                ScheduleTournament(
-                    state,
-                    calendar,
-                    $"{playerRegion} Open Cup #{currentDate.Month}",
-                    "Regional Circuit",
-                    "ESL Open / Faceit Cup",
-                    TournamentTier.RegionalCup,
-                    TournamentFormat.SingleElimination,
-                    playerRegion,
-                    usesVrs: false,
-                    currentDate.AddDays(5),
-                    8,
-                    Math.Round(25_000 * eraScale, 0));
+                TournamentBlueprint bp = PickBlueprint(blueprints, TournamentTier.RegionalCup, currentDate.Month, rng);
+                ScheduleFromBlueprint(state, calendar, bp, playerRegion, vrs, currentDate.AddDays(4), eraScale);
             }
 
-            // 2. Online League (Groups + Playoffs)
+            // 2. Local Weekend Cup for underdog / Tier-3 clubs
+            if (!state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.LocalCup))
+            {
+                TournamentBlueprint bp = PickBlueprint(blueprints, TournamentTier.LocalCup, currentDate.Month, rng);
+                ScheduleFromBlueprint(state, calendar, bp, playerRegion, usesVrs: false, currentDate.AddDays(8), eraScale);
+            }
+
+            // 3. Online League (Groups+Playoffs / RoundRobin / Swiss)
             if (!state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.OnlineLeague))
             {
-                ScheduleTournament(
-                    state,
-                    calendar,
-                    $"Pro Challenger League S{currentDate.Year % 100}.{currentDate.Month}",
-                    "Apex League Ops",
-                    "ESL Challenger / CCT",
-                    TournamentTier.OnlineLeague,
-                    TournamentFormat.GroupsAndPlayoffs,
-                    null,
-                    usesVrs: vrs,
-                    currentDate.AddDays(12),
-                    8,
-                    Math.Round(100_000 * eraScale, 0));
+                TournamentBlueprint bp = PickBlueprint(blueprints, TournamentTier.OnlineLeague, currentDate.Month, rng);
+                ScheduleFromBlueprint(state, calendar, bp, null, vrs, currentDate.AddDays(11), eraScale);
             }
 
-            // 3. Major LAN or International Championship
+            // 4. International Championship (S-Tier LAN) or A-Tier LAN Event
+            if (!state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.InternationalChampionship))
+            {
+                TournamentBlueprint bp = PickBlueprint(blueprints, TournamentTier.InternationalChampionship, currentDate.Month, rng);
+                ScheduleFromBlueprint(state, calendar, bp, null, vrs, currentDate.AddDays(18), eraScale);
+            }
+
+            // 5. Major + Regional Qualifier (post-2013) or secondary LAN Event (2012-2013)
             if (hasMajor && !state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.Major))
             {
-                string majorId = ScheduleTournament(
-                    state,
-                    calendar,
-                    $"{PickMajorCity(currentDate.Month)} Major {currentDate.Year}",
-                    "Pinnacle Global",
-                    "Valve Major Championship",
-                    TournamentTier.Major,
-                    TournamentFormat.SwissSystem,
-                    null,
-                    usesVrs: vrs,
-                    currentDate.AddDays(28),
-                    16,
-                    Math.Round(1_250_000 * eraScale, 0));
+                TournamentBlueprint majorBp = PickBlueprint(blueprints, TournamentTier.Major, currentDate.Month, rng);
+                string majorId = ScheduleFromBlueprint(state, calendar, majorBp, null, vrs, currentDate.AddDays(28), eraScale);
 
-                // Also schedule an Open/Closed Qualifier feeding 2 spots into the Major!
                 if (!state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.Qualifier))
                 {
-                    ScheduleTournament(
-                        state,
-                        calendar,
-                        $"{playerRegion} Major Qualifier",
-                        "Pinnacle Global",
-                        "RMR / Major Regional Qualifier",
-                        TournamentTier.Qualifier,
-                        TournamentFormat.DoubleElimination,
-                        playerRegion,
-                        usesVrs: vrs,
-                        currentDate.AddDays(16),
-                        8,
-                        Math.Round(30_000 * eraScale, 0),
-                        feedsIntoId: majorId);
+                    TournamentBlueprint rmrBp = PickBlueprint(blueprints, TournamentTier.Qualifier, currentDate.Month, rng);
+                    ScheduleFromBlueprint(state, calendar, rmrBp, playerRegion, vrs, currentDate.AddDays(15), eraScale, feedsIntoId: majorId);
                 }
             }
             else if (!state.ActiveTournaments.Exists(t => t.Tier == TournamentTier.LanEvent))
             {
-                ScheduleTournament(
-                    state,
-                    calendar,
-                    $"Masters LAN {PickMajorCity(currentDate.Month)} {currentDate.Year}",
-                    "Pulse Premier",
-                    "IEM / BLAST Premier",
-                    TournamentTier.LanEvent,
-                    TournamentFormat.DoubleElimination,
-                    null,
-                    usesVrs: vrs,
-                    currentDate.AddDays(22),
-                    8,
-                    Math.Round(250_000 * eraScale, 0));
+                TournamentBlueprint lanBp = PickBlueprint(blueprints, TournamentTier.LanEvent, currentDate.Month, rng);
+                ScheduleFromBlueprint(state, calendar, lanBp, null, vrs, currentDate.AddDays(22), eraScale);
             }
+
+            // 6. Another region's Regional Cup so the global circuit remains lively
+            if (state.ActiveTournaments.Count < 6)
+            {
+                EsportsRegion otherRegion = (EsportsRegion)(((int)playerRegion + 1) % 6);
+                TournamentBlueprint bp = PickBlueprint(blueprints, TournamentTier.RegionalCup, currentDate.Month, rng);
+                ScheduleFromBlueprint(state, calendar, bp, otherRegion, vrs, currentDate.AddDays(9), eraScale);
+            }
+        }
+
+        private static TournamentBlueprint PickBlueprint(IReadOnlyList<TournamentBlueprint> list, TournamentTier tier, int month, IRandom rng)
+        {
+            var matches = new List<TournamentBlueprint>();
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].Tier != tier) continue;
+                if (list[i].PreferredMonth == month) return list[i];
+                matches.Add(list[i]);
+            }
+
+            if (matches.Count == 0) return list[0];
+            int idx = rng != null ? rng.NextInt(matches.Count) : (month % matches.Count);
+            return matches[idx];
+        }
+
+        private static string ScheduleFromBlueprint(
+            WorldState state,
+            GameCalendar calendar,
+            TournamentBlueprint bp,
+            EsportsRegion? region,
+            bool usesVrs,
+            GameDate startDate,
+            float eraScale,
+            string feedsIntoId = null)
+        {
+            string city = TournamentCatalog.PickMajorCity(startDate.Year, startDate.Month);
+            int season = (startDate.Year % 100) * 2 + (startDate.Month > 6 ? 2 : 1);
+            string name = bp.NamePattern
+                .Replace("{REGION}", (region ?? EsportsRegion.Europe).ToString())
+                .Replace("{M}", startDate.Month.ToString())
+                .Replace("{Y}", startDate.Year.ToString())
+                .Replace("{S}", season.ToString())
+                .Replace("{CITY}", city);
+
+            return ScheduleTournament(
+                state,
+                calendar,
+                name,
+                bp.Organizer,
+                bp.InspiredBy,
+                bp.Tier,
+                bp.Format,
+                region,
+                usesVrs,
+                startDate,
+                bp.MaxTeams,
+                Math.Round(bp.BasePrizePool2025 * eraScale, 0),
+                feedsIntoId);
         }
 
         public static string ScheduleTournament(
@@ -211,7 +227,7 @@ namespace CSManager.Simulation.Competitions
         {
             if (state == null) return;
 
-            if (currentDate.Day == 1 || state.ActiveTournaments.Count < 4)
+            if (currentDate.Day == 1 || state.ActiveTournaments.Count < 6)
             {
                 EnsureSeasonSchedule(state, currentDate, calendar, rng);
             }
@@ -329,9 +345,10 @@ namespace CSManager.Simulation.Competitions
 
             int rank = GetTeamRank(state, playerTeam.Id, trn.UsesVrsInvites);
             bool invited =
-                (trn.Tier == TournamentTier.RegionalCup || trn.Tier == TournamentTier.Qualifier) ||
-                (trn.Tier == TournamentTier.OnlineLeague && rank <= 60) ||
-                (trn.Tier == TournamentTier.LanEvent && rank <= 24) ||
+                (trn.Tier == TournamentTier.LocalCup || trn.Tier == TournamentTier.RegionalCup || trn.Tier == TournamentTier.Qualifier) ||
+                (trn.Tier == TournamentTier.OnlineLeague && rank <= 70) ||
+                (trn.Tier == TournamentTier.LanEvent && rank <= 28) ||
+                (trn.Tier == TournamentTier.InternationalChampionship && rank <= 24) ||
                 (trn.Tier == TournamentTier.Major && rank <= 20);
 
             if (!invited) return;
@@ -714,19 +731,6 @@ namespace CSManager.Simulation.Competitions
             });
             int idx = sorted.FindIndex(t => t.Id == teamId);
             return idx >= 0 ? idx + 1 : 999;
-        }
-
-        private static string PickMajorCity(int month)
-        {
-            switch (month % 6)
-            {
-                case 0: return "Katowice";
-                case 1: return "Cologne";
-                case 2: return "Copenhagen";
-                case 3: return "Stockholm";
-                case 4: return "Austin";
-                default: return "Shanghai";
-            }
         }
     }
 }

@@ -11,6 +11,14 @@ namespace CSManager.Presentation.Bootstrap
     /// </summary>
     public static class GameEntryPoint
     {
+        private static readonly string[] StyleResourcePaths =
+        {
+            "UI/Styles/Tokens",
+            "UI/Styles/Controls",
+            "UI/Styles/Layout",
+            "UI/Styles/Widgets"
+        };
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void EnsureAppShellExists()
         {
@@ -31,6 +39,12 @@ namespace CSManager.Presentation.Bootstrap
             panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             panelSettings.referenceResolution = new Vector2Int(1920, 1080);
             panelSettings.match = 0.5f;
+
+            ThemeStyleSheet tss = Resources.Load<ThemeStyleSheet>("UI/GameTheme");
+            if (tss != null)
+            {
+                panelSettings.themeStyleSheet = tss;
+            }
             uiDoc.panelSettings = panelSettings;
 
             VisualTreeAsset uxml = Resources.Load<VisualTreeAsset>("UI/MainShell");
@@ -42,10 +56,17 @@ namespace CSManager.Presentation.Bootstrap
             MainShellController controller = rootGo.AddComponent<MainShellController>();
             rootGo.SetActive(true);
 
-            StyleSheet theme = Resources.Load<StyleSheet>("UI/DarkTheme");
-            if (theme != null && uiDoc.rootVisualElement != null && !uiDoc.rootVisualElement.styleSheets.Contains(theme))
+            if (uiDoc.rootVisualElement != null)
             {
-                uiDoc.rootVisualElement.styleSheets.Add(theme);
+                UiFonts.ApplyRootDefaults(uiDoc.rootVisualElement);
+                for (int i = 0; i < StyleResourcePaths.Length; i++)
+                {
+                    StyleSheet sheet = Resources.Load<StyleSheet>(StyleResourcePaths[i]);
+                    if (sheet != null && !uiDoc.rootVisualElement.styleSheets.Contains(sheet))
+                    {
+                        uiDoc.rootVisualElement.styleSheets.Add(sheet);
+                    }
+                }
             }
 
             controller.Initialize(host);

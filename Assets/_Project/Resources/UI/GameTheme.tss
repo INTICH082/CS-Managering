@@ -1,0 +1,5 @@
+@import url("unity-theme://default");
+@import url("/Assets/_Project/Resources/UI/Styles/Tokens.uss");
+@import url("/Assets/_Project/Resources/UI/Styles/Controls.uss");
+@import url("/Assets/_Project/Resources/UI/Styles/Layout.uss");
+@import url("/Assets/_Project/Resources/UI/Styles/Widgets.uss");

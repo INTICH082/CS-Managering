@@ -85,11 +85,55 @@ namespace CSManager.Domain.MatchEngine
                 Z("site_b", "B Site", MapZoneKind.SiteB, 0.72f, 0.72f, 0.12f, 0.5f, "app_b", "ct_spawn", "conn"),
                 Z("conn", "Connector", MapZoneKind.Connector, 0.54f, 0.54f, 0.07f, 0.5f, "mid", "app_b", "site_a", "site_b"));
 
-            dict["de_cobblestone"] = CloneWithRename(dict["de_overpass"], "de_cobblestone", "Cobblestone", 0.49f);
-            dict["de_cache"] = CloneWithRename(dict["de_mirage"], "de_cache", "Cache", 0.51f);
-            dict["de_vertigo"] = CloneWithRename(dict["de_nuke"], "de_vertigo", "Vertigo", 0.50f);
-            dict["de_ancient"] = CloneWithRename(dict["de_mirage"], "de_ancient", "Ancient", 0.52f);
-            dict["de_anubis"] = CloneWithRename(dict["de_dust2"], "de_anubis", "Anubis", 0.47f);
+            dict["de_cobblestone"] = CreateStandardMap("de_cobblestone", "Cobblestone", 0.49f,
+                Z("t_spawn", "T Spawn", MapZoneKind.TSpawn, 0.14f, 0.22f, 0.05f, 0.4f, "mid", "app_a", "app_b"),
+                Z("ct_spawn", "CT Spawn", MapZoneKind.CTSpawn, 0.82f, 0.80f, 0.08f, 0.5f, "site_a", "site_b", "conn"),
+                Z("mid", "Courtyard / Mid", MapZoneKind.Mid, 0.44f, 0.46f, 0.05f, 0.7f, "t_spawn", "app_a", "conn"),
+                Z("app_a", "A Long / Balcony", MapZoneKind.ApproachA, 0.68f, 0.28f, 0.06f, 0.8f, "t_spawn", "mid", "site_a"),
+                Z("app_b", "Drop / B Plat", MapZoneKind.ApproachB, 0.30f, 0.72f, 0.05f, 0.4f, "t_spawn", "site_b", "conn"),
+                Z("site_a", "A Site", MapZoneKind.SiteA, 0.84f, 0.44f, 0.10f, 0.6f, "app_a", "ct_spawn", "conn"),
+                Z("site_b", "B Site", MapZoneKind.SiteB, 0.48f, 0.84f, 0.12f, 0.5f, "app_b", "ct_spawn", "conn"),
+                Z("conn", "Rock / Statue", MapZoneKind.Connector, 0.62f, 0.62f, 0.07f, 0.5f, "mid", "site_a", "site_b", "ct_spawn"));
+
+            dict["de_cache"] = CreateStandardMap("de_cache", "Cache", 0.51f,
+                Z("t_spawn", "T Spawn", MapZoneKind.TSpawn, 0.14f, 0.50f, 0.05f, 0.4f, "mid", "app_a", "app_b"),
+                Z("ct_spawn", "CT Spawn", MapZoneKind.CTSpawn, 0.88f, 0.50f, 0.08f, 0.5f, "site_a", "site_b", "conn"),
+                Z("mid", "Mid Garage", MapZoneKind.Mid, 0.48f, 0.50f, 0.04f, 0.8f, "t_spawn", "conn", "app_a", "app_b"),
+                Z("app_a", "A Main / Squeaky", MapZoneKind.ApproachA, 0.44f, 0.80f, 0.05f, 0.6f, "t_spawn", "mid", "site_a"),
+                Z("app_b", "B Main / Checkers", MapZoneKind.ApproachB, 0.44f, 0.20f, 0.06f, 0.4f, "t_spawn", "mid", "site_b"),
+                Z("site_a", "A Site", MapZoneKind.SiteA, 0.74f, 0.78f, 0.11f, 0.5f, "app_a", "ct_spawn", "conn"),
+                Z("site_b", "B Site", MapZoneKind.SiteB, 0.74f, 0.22f, 0.12f, 0.5f, "app_b", "ct_spawn", "conn"),
+                Z("conn", "Highway / Vents", MapZoneKind.Connector, 0.66f, 0.50f, 0.07f, 0.6f, "mid", "site_a", "site_b", "ct_spawn"));
+
+            dict["de_vertigo"] = CreateStandardMap("de_vertigo", "Vertigo", 0.50f,
+                Z("t_spawn", "T Spawn", MapZoneKind.TSpawn, 0.20f, 0.18f, 0.05f, 0.3f, "mid", "app_a", "app_b"),
+                Z("ct_spawn", "CT Spawn", MapZoneKind.CTSpawn, 0.56f, 0.86f, 0.08f, 0.4f, "site_a", "site_b", "conn"),
+                Z("mid", "Mid Boost", MapZoneKind.Mid, 0.48f, 0.56f, 0.04f, 0.6f, "t_spawn", "conn", "app_b"),
+                Z("app_a", "A Ramp", MapZoneKind.ApproachA, 0.74f, 0.32f, 0.05f, 0.5f, "t_spawn", "site_a", "conn"),
+                Z("app_b", "B Stairs", MapZoneKind.ApproachB, 0.20f, 0.60f, 0.04f, 0.4f, "t_spawn", "mid", "site_b"),
+                Z("site_a", "A Site", MapZoneKind.SiteA, 0.76f, 0.70f, 0.11f, 0.5f, "app_a", "ct_spawn", "conn"),
+                Z("site_b", "B Site", MapZoneKind.SiteB, 0.26f, 0.80f, 0.10f, 0.5f, "app_b", "ct_spawn", "conn"),
+                Z("conn", "Elevator / Heaven", MapZoneKind.Connector, 0.54f, 0.68f, 0.07f, 0.5f, "mid", "site_a", "site_b", "ct_spawn"));
+
+            dict["de_ancient"] = CreateStandardMap("de_ancient", "Ancient", 0.52f,
+                Z("t_spawn", "T Spawn", MapZoneKind.TSpawn, 0.50f, 0.14f, 0.05f, 0.3f, "mid", "app_a", "app_b"),
+                Z("ct_spawn", "CT Spawn", MapZoneKind.CTSpawn, 0.52f, 0.86f, 0.08f, 0.5f, "site_a", "site_b", "conn"),
+                Z("mid", "Mid / Red Room", MapZoneKind.Mid, 0.50f, 0.50f, 0.04f, 0.8f, "t_spawn", "conn", "app_a", "app_b"),
+                Z("app_a", "A Main", MapZoneKind.ApproachA, 0.22f, 0.44f, 0.06f, 0.5f, "t_spawn", "mid", "site_a"),
+                Z("app_b", "B Ramp / Cave", MapZoneKind.ApproachB, 0.78f, 0.42f, 0.05f, 0.4f, "t_spawn", "mid", "site_b"),
+                Z("site_a", "A Site", MapZoneKind.SiteA, 0.24f, 0.76f, 0.11f, 0.5f, "app_a", "ct_spawn", "conn"),
+                Z("site_b", "B Site", MapZoneKind.SiteB, 0.78f, 0.72f, 0.12f, 0.4f, "app_b", "ct_spawn", "conn"),
+                Z("conn", "Donut / Temple", MapZoneKind.Connector, 0.38f, 0.66f, 0.08f, 0.6f, "mid", "site_a", "site_b", "ct_spawn"));
+
+            dict["de_anubis"] = CreateStandardMap("de_anubis", "Anubis", 0.47f,
+                Z("t_spawn", "T Spawn", MapZoneKind.TSpawn, 0.48f, 0.12f, 0.05f, 0.4f, "mid", "app_a", "app_b"),
+                Z("ct_spawn", "CT Spawn", MapZoneKind.CTSpawn, 0.52f, 0.88f, 0.08f, 0.4f, "site_a", "site_b", "conn"),
+                Z("mid", "Mid Bridge", MapZoneKind.Mid, 0.50f, 0.48f, 0.03f, 0.8f, "t_spawn", "conn", "app_b"),
+                Z("app_a", "A Main / Boat", MapZoneKind.ApproachA, 0.78f, 0.44f, 0.05f, 0.6f, "t_spawn", "site_a", "conn"),
+                Z("app_b", "B Main / Canal", MapZoneKind.ApproachB, 0.24f, 0.42f, 0.04f, 0.5f, "t_spawn", "mid", "site_b"),
+                Z("site_a", "A Site", MapZoneKind.SiteA, 0.76f, 0.78f, 0.10f, 0.5f, "app_a", "ct_spawn", "conn"),
+                Z("site_b", "B Site", MapZoneKind.SiteB, 0.22f, 0.74f, 0.11f, 0.5f, "app_b", "ct_spawn", "conn"),
+                Z("conn", "Connector / Palace", MapZoneKind.Connector, 0.38f, 0.60f, 0.07f, 0.6f, "mid", "app_a", "site_a", "site_b"));
 
             return dict;
         }

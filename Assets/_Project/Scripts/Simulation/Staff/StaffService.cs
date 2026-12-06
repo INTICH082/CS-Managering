@@ -10,16 +10,34 @@ namespace CSManager.Simulation.Staff
 {
     public static class StaffService
     {
-        private static readonly string[] StaffFirstNames =
+        private static readonly Dictionary<EsportsRegion, string[]> RegionalFirstNames = new Dictionary<EsportsRegion, string[]>
         {
-            "Danny", "Andrey", "Remy", "Dennis", "Bjorn", "Sergey", "Wilton", "Filip",
-            "Robert", "Aleksandr", "Torbjorn", "Damian", "Vincent", "Henrik", "Jakub", "Lukas"
+            { EsportsRegion.Europe, new[] { "Henrik", "Kasper", "Mikkel", "Thomas", "Jakub", "Lukas", "Marc", "Stefan", "Jonas", "Hugo" } },
+            { EsportsRegion.CIS, new[] { "Andrey", "Sergey", "Alexey", "Dmitry", "Vladislav", "Artem", "Evgeny", "Igor", "Nikolay", "Anton" } },
+            { EsportsRegion.NorthAmerica, new[] { "Ryan", "Tyler", "Matthew", "Jordan", "Austin", "Trevor", "Brandon", "Cole", "Nathan", "Dylan" } },
+            { EsportsRegion.SouthAmerica, new[] { "Rafael", "Bruno", "Gabriel", "Thiago", "Leonardo", "Felipe", "Matheus", "Lucas", "Pedro", "Gustavo" } },
+            { EsportsRegion.Asia, new[] { "Min-Jun", "Wei", "Kenji", "Bat-Erdene", "Hao", "Tae-Hyun", "Jian", "Ren", "Kaito", "Zhe" } },
+            { EsportsRegion.Oceania, new[] { "Lachlan", "Mitchell", "Connor", "Cooper", "Callum", "Liam", "Brodie", "Hayden", "Declan", "Toby" } }
         };
 
-        private static readonly string[] StaffLastNames =
+        private static readonly Dictionary<EsportsRegion, string[]> RegionalLastNames = new Dictionary<EsportsRegion, string[]>
         {
-            "Sorensen", "Gorodenskiy", "Quoniam", "Nielsen", "Persson", "Zonic", "Prado", "Kubski",
-            "Dahlstrom", "B1ade", "MaT", "Ruggiero", "Kassad", "Kowalski", "Sato", "Carter"
+            { EsportsRegion.Europe, new[] { "Nielsen", "Lindqvist", "Kowalski", "Schmidt", "Bakker", "Rousseau", "Salo", "Novak", "Jensen", "Mueller" } },
+            { EsportsRegion.CIS, new[] { "Smirnov", "Petrov", "Volkov", "Sokolov", "Kovalenko", "Morozov", "Bondar", "Voronov", "Orlov", "Pavlov" } },
+            { EsportsRegion.NorthAmerica, new[] { "Carter", "Brooks", "Bennett", "Hayes", "Foster", "Reed", "Cooper", "Morgan", "Parker", "Miller" } },
+            { EsportsRegion.SouthAmerica, new[] { "Silva", "Santos", "Oliveira", "Pereira", "Costa", "Almeida", "Ferreira", "Ribeiro", "Carvalho", "Mendes" } },
+            { EsportsRegion.Asia, new[] { "Kim", "Chen", "Tanaka", "Wang", "Park", "Liu", "Sato", "Zhang", "Bold", "Lee" } },
+            { EsportsRegion.Oceania, new[] { "Smith", "Kelly", "Taylor", "Wilson", "Edwards", "Campbell", "Stewart", "Murphy", "Walker", "Brown" } }
+        };
+
+        private static readonly Dictionary<EsportsRegion, string> DefaultNats = new Dictionary<EsportsRegion, string>
+        {
+            { EsportsRegion.Europe, "EU" },
+            { EsportsRegion.CIS, "RU" },
+            { EsportsRegion.NorthAmerica, "US" },
+            { EsportsRegion.SouthAmerica, "BR" },
+            { EsportsRegion.Asia, "CN" },
+            { EsportsRegion.Oceania, "AU" }
         };
 
         public static void PopulateInitialStaff(WorldState state, IRandom rng)
@@ -29,33 +47,60 @@ namespace CSManager.Simulation.Staff
             var roles = (StaffRole[])Enum.GetValues(typeof(StaffRole));
             var regions = (EsportsRegion[])Enum.GetValues(typeof(EsportsRegion));
 
-            // Curated recognizable head coaches / analysts
-            AddPreset(state, "stf_zonic", "Danny \"z0nic\" Sorensen", "zonic", "DK", EsportsRegion.Europe, 36, StaffRole.HeadCoach, 92f, 12, "Tactical Structure");
-            AddPreset(state, "stf_b1ad3", "Andrey \"B1ad3X\" Gorodenskiy", "B1ad3", "UA", EsportsRegion.CIS, 38, StaffRole.HeadCoach, 94f, 14, "System & Youth Development");
-            AddPreset(state, "stf_xtqzzz", "Remy \"XTQZZ\" Quoniam", "XTQZZZ", "FR", EsportsRegion.Europe, 34, StaffRole.HeadCoach, 85f, 9, "Team Synergy");
-            AddPreset(state, "stf_hally", "Sergey \"h4lly\" Shavaev", "hally", "RU", EsportsRegion.CIS, 31, StaffRole.HeadCoach, 87f, 7, "Aggressive Meta");
-            AddPreset(state, "stf_sycrone", "Dennis \"sycr0ne\" Nielsen", "sycrone", "DK", EsportsRegion.Europe, 29, StaffRole.HeadCoach, 86f, 6, "Youth Integration");
-            AddPreset(state, "stf_overdrive", "Alexey \"OverDr1ve\" Birukov", "OverDrive", "RU", EsportsRegion.CIS, 35, StaffRole.Scout, 89f, 10, "CIS & EU Wonderkids");
-            AddPreset(state, "stf_mind", "Mia \"MindForge\" Lind", "Astralis Performance Staff", "DK", EsportsRegion.Europe, 32, StaffRole.Psychologist, 88f, 8, "LAN Stress Management");
+            // 1. Seed all 56 curated recognizable staff members across all 8 roles
+            IReadOnlyList<HistoricalStaffTemplate> presets = HistoricalStaffCatalog.GetAllTemplates();
+            for (int i = 0; i < presets.Count; i++)
+            {
+                HistoricalStaffTemplate t = presets[i];
+                var member = new StaffMember
+                {
+                    Id = t.Id,
+                    FullName = t.FullName,
+                    InspiredBy = t.InspiredBy,
+                    Nationality = t.Nationality,
+                    Region = t.Region,
+                    Age = t.Age,
+                    Role = t.Role,
+                    Skill = t.Skill,
+                    ExperienceYears = t.ExperienceYears,
+                    Specialization = t.Specialization,
+                    MonthlySalary = CalculateSalary(t.Skill, state.ActiveRuleset.EconomyScaleMultiplier),
+                    OrganizationId = string.Empty
+                };
 
-            // Generate market pool across all 8 roles (ensures plenty of free agents in every era)
-            for (int i = 1; i <= 144; i++)
+                if (!string.IsNullOrEmpty(t.PreferredOrgId))
+                {
+                    Organization org = state.Organizations.Find(o => !o.IsPlayerControlled && string.Equals(o.Id, t.PreferredOrgId, StringComparison.Ordinal));
+                    if (org != null && !org.StaffIds.Exists(sid => state.StaffMembers.Exists(x => x.Id == sid && x.Role == t.Role)))
+                    {
+                        member.OrganizationId = org.Id;
+                        org.StaffIds.Add(member.Id);
+                    }
+                }
+
+                state.StaffMembers.Add(member);
+            }
+
+            // 2. Generate market pool across all 8 roles (160 specialists across all regions)
+            for (int i = 1; i <= 160; i++)
             {
                 StaffRole role = roles[i % roles.Length];
                 EsportsRegion region = regions[rng.NextInt(regions.Length)];
-                float skill = rng.Range(48f, 88f);
+                float skill = rng.Range(48f, 87f);
                 int exp = rng.Range(2, 14);
-                string first = StaffFirstNames[rng.NextInt(StaffFirstNames.Length)];
-                string last = StaffLastNames[rng.NextInt(StaffLastNames.Length)];
+                string[] fPool = RegionalFirstNames[region];
+                string[] lPool = RegionalLastNames[region];
+                string first = fPool[rng.NextInt(fPool.Length)];
+                string last = lPool[rng.NextInt(lPool.Length)];
 
                 state.StaffMembers.Add(new StaffMember
                 {
                     Id = $"stf_proc_{i:D3}",
                     FullName = $"{first} {last}",
                     InspiredBy = "Procedural Specialist",
-                    Nationality = region.ToString().Substring(0, 2).ToUpperInvariant(),
+                    Nationality = DefaultNats[region],
                     Region = region,
-                    Age = rng.Range(24, 48),
+                    Age = rng.Range(24, 50),
                     Role = role,
                     Skill = skill,
                     ExperienceYears = exp,
@@ -65,17 +110,22 @@ namespace CSManager.Simulation.Staff
                 });
             }
 
-            // Assign starter coaches to top AI orgs while keeping at least 6 Head Coaches free on the market
+            // 3. Assign starter Head Coaches to remaining top AI orgs while keeping at least 8 Head Coaches free on the market
             int freeHeadCoaches = 0;
             for (int i = 0; i < state.StaffMembers.Count; i++)
             {
-                if (state.StaffMembers[i].Role == StaffRole.HeadCoach) freeHeadCoaches++;
+                if (string.IsNullOrEmpty(state.StaffMembers[i].OrganizationId) && state.StaffMembers[i].Role == StaffRole.HeadCoach)
+                {
+                    freeHeadCoaches++;
+                }
             }
 
-            for (int i = 0; i < state.Organizations.Count && freeHeadCoaches > 6; i++)
+            for (int i = 0; i < state.Organizations.Count && freeHeadCoaches > 8; i++)
             {
                 Organization org = state.Organizations[i];
-                if (org.IsPlayerControlled || org.Reputation < 780) continue;
+                if (org.IsPlayerControlled || org.Reputation < 760) continue;
+                bool hasCoach = org.StaffIds.Exists(sid => state.StaffMembers.Exists(x => x.Id == sid && x.Role == StaffRole.HeadCoach));
+                if (hasCoach) continue;
 
                 StaffMember freeCoach = state.StaffMembers.Find(s => string.IsNullOrEmpty(s.OrganizationId) && s.Role == StaffRole.HeadCoach);
                 if (freeCoach != null)
@@ -209,36 +259,6 @@ namespace CSManager.Simulation.Staff
             staff.OrganizationId = string.Empty;
             org.StaffIds.Remove(staff.Id);
             return true;
-        }
-
-        private static void AddPreset(
-            WorldState state,
-            string id,
-            string name,
-            string inspiredBy,
-            string nat,
-            EsportsRegion region,
-            int age,
-            StaffRole role,
-            float skill,
-            int exp,
-            string spec)
-        {
-            state.StaffMembers.Add(new StaffMember
-            {
-                Id = id,
-                FullName = name,
-                InspiredBy = inspiredBy,
-                Nationality = nat,
-                Region = region,
-                Age = age,
-                Role = role,
-                Skill = skill,
-                ExperienceYears = exp,
-                Specialization = spec,
-                MonthlySalary = CalculateSalary(skill, state.ActiveRuleset.EconomyScaleMultiplier),
-                OrganizationId = string.Empty
-            });
         }
 
         private static double CalculateSalary(float skill, float eraMultiplier)
