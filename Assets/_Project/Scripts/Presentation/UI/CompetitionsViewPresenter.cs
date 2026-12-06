@@ -24,7 +24,7 @@ namespace CSManager.Presentation.UI
         private readonly UiOverlayService _overlay;
         private readonly Action _onStateMutated;
         private readonly Action<string> _inspectTeam;
-        private readonly Action<MatchSimulationResult> _openMatchResult;
+        private readonly Action<TournamentFixture> _requestPlayFixture;
 
         private Button _btnTabTournaments;
         private Button _btnTabRankings;
@@ -54,13 +54,13 @@ namespace CSManager.Presentation.UI
             UiOverlayService overlay,
             Action onStateMutated,
             Action<string> inspectTeam,
-            Action<MatchSimulationResult> openMatchResult)
+            Action<TournamentFixture> requestPlayFixture)
         {
             _host = host;
             _overlay = overlay;
             _onStateMutated = onStateMutated;
             _inspectTeam = inspectTeam;
-            _openMatchResult = openMatchResult;
+            _requestPlayFixture = requestPlayFixture;
         }
 
         public void Bind(VisualElement root)
@@ -99,6 +99,8 @@ namespace CSManager.Presentation.UI
             _btnTabTournaments.clicked += () => SwitchTab(0);
             _btnTabRankings.clicked += () => SwitchTab(1);
             _btnTabHistory.clicked += () => SwitchTab(2);
+
+            _overlay.BindTooltip(_btnTabRankings, "tt.hltv", titleKeyOrText: "comp.tab_rankings");
 
             SwitchTab(0);
             ApplyLocalization();
@@ -393,13 +395,7 @@ namespace CSManager.Presentation.UI
                 return;
             }
 
-            MatchSimulationResult res = session.PlayTournamentFixture(next);
-            if (res != null)
-            {
-                _overlay.ShowToast($"{res.TeamAName} {res.TeamAMapsWon}:{res.TeamBMapsWon} {res.TeamBName}", ToastKind.Success);
-                _onStateMutated?.Invoke();
-                _openMatchResult?.Invoke(res);
-            }
+            _requestPlayFixture?.Invoke(next);
         }
 
         private void RefreshRankings()

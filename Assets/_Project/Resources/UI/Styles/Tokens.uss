@@ -43,7 +43,7 @@
     flex-grow: 1;
     background-color: var(--color-bg-canvas);
     color: var(--color-text-primary);
-    font-size: 13px;
+    font-size: 13.5px;
 }
 
 .csm-hidden {
@@ -137,7 +137,7 @@
 }
 
 .csm-label-dim {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--color-text-muted);
 }
 

@@ -27,6 +27,8 @@ namespace CSManager.Presentation.Bootstrap
                 return;
             }
 
+            GameSettingsService.EnsureLoaded();
+
             var rootGo = new GameObject("CSManager_AppRoot");
             rootGo.SetActive(false);
             Object.DontDestroyOnLoad(rootGo);
@@ -34,11 +36,16 @@ namespace CSManager.Presentation.Bootstrap
             CampaignServiceHost host = rootGo.AddComponent<CampaignServiceHost>();
             host.InitializeIfNeeded();
 
+            UiAudioService.EnsureInitialized(rootGo);
+
             UIDocument uiDoc = rootGo.AddComponent<UIDocument>();
             PanelSettings panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
-            panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            panelSettings.referenceResolution = new Vector2Int(1920, 1080);
-            panelSettings.match = 0.5f;
+            panelSettings.scaleMode = PanelScaleMode.ConstantPixelSize;
+            panelSettings.scale = GameSettingsService.ComputeEffectivePanelScale();
+            panelSettings.referenceDpi = 96f;
+            panelSettings.fallbackDpi = 96f;
+            panelSettings.clearColor = true;
+            panelSettings.colorClearValue = new Color(0.03137f, 0.04314f, 0.06275f, 1f);
 
             ThemeStyleSheet tss = Resources.Load<ThemeStyleSheet>("UI/GameTheme");
             if (tss != null)
@@ -56,6 +63,9 @@ namespace CSManager.Presentation.Bootstrap
             MainShellController controller = rootGo.AddComponent<MainShellController>();
             rootGo.SetActive(true);
 
+            GameSettingsService.BindPanelSettings(panelSettings);
+            GameSettingsService.ApplyToRuntime(applyScreenMode: true);
+
             if (uiDoc.rootVisualElement != null)
             {
                 UiFonts.ApplyRootDefaults(uiDoc.rootVisualElement);
@@ -67,6 +77,7 @@ namespace CSManager.Presentation.Bootstrap
                         uiDoc.rootVisualElement.styleSheets.Add(sheet);
                     }
                 }
+                UiAudioService.BindGlobalUiFeedback(uiDoc.rootVisualElement);
             }
 
             controller.Initialize(host);

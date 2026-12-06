@@ -2,71 +2,116 @@
     <ui:VisualElement name="Root" class="csm-root">
 
         <!-- ==================== MAIN MENU / CAREER SETUP ==================== -->
-        <ui:VisualElement name="MainMenuScreen" class="csm-grow" style="padding: 22px 26px;">
+        <ui:VisualElement name="MainMenuScreen" class="csm-grow" style="padding: 24px 30px;">
+            <ui:VisualElement name="MenuBackdropHost" style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;" />
+
             <ui:VisualElement class="csm-row csm-space-between csm-gap-md">
                 <ui:VisualElement>
-                    <ui:Label name="MenuAppTitle" text="CS2 ESPORTS MANAGER" class="csm-title-display" />
+                    <ui:Label name="MenuAppTitle" text="CS2 ESPORTS MANAGER" class="csm-title-display" style="font-size: 28px;" />
                     <ui:Label name="MenuAppSubtitle" text="Counter-Strike Esports Organization Simulator" class="csm-label-muted" />
                 </ui:VisualElement>
                 <ui:VisualElement class="csm-row">
                     <ui:Label name="MenuStatusLabel" text="Select starting era and organization mode" class="csm-badge csm-badge--accent" />
+                    <ui:Button name="BtnMenuSettings" text="Settings" class="csm-button csm-button--sm" />
                     <ui:Button name="BtnMenuLangToggle" text="RU" class="csm-button csm-button--sm" style="margin-right: 0;" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement class="csm-split-row">
-                <!-- Column 1: Starting Era Timeline -->
-                <ui:VisualElement class="csm-panel" style="width: 31%;">
-                    <ui:Label name="MenuStep1Title" text="1. STARTING ERA" class="csm-title-md" />
-                    <ui:ScrollView name="EraListScroll" class="csm-grow csm-gap-sm" />
-                    <ui:VisualElement class="csm-well">
-                        <ui:Label name="EraDetailsTitle" text="Era Details" class="csm-label-bold csm-gap-xs" />
-                        <ui:Label name="EraDetailsBody" text="" class="csm-label-muted csm-text-wrap csm-gap-xs" />
-                        <ui:VisualElement name="EraMapChipsRow" class="csm-row csm-wrap" />
-                    </ui:VisualElement>
+            <!-- SubScreen 1: Landing Main Menu -->
+            <ui:VisualElement name="PanelMenuHome" class="csm-split-row" style="align-items: center; padding-top: 18px; padding-bottom: 18px;">
+                <ui:VisualElement style="width: 390px; flex-shrink: 0; margin-right: 28px;">
+                    <ui:Button name="BtnHomeContinue" text="CONTINUE CAREER" class="csm-menu-btn csm-menu-btn--primary" />
+                    <ui:Label name="HomeContinueSubLabel" text="No saved career yet" class="csm-label-dim csm-gap-md" style="margin-top: -4px; margin-left: 6px;" />
+                    <ui:Button name="BtnHomeNewCareer" text="NEW CAREER" class="csm-menu-btn" />
+                    <ui:Button name="BtnHomeLoadCareer" text="LOAD CAREER" class="csm-menu-btn" />
+                    <ui:Button name="BtnHomeSettings" text="SETTINGS" class="csm-menu-btn" />
+                    <ui:Button name="BtnHomeExit" text="EXIT GAME" class="csm-menu-btn csm-menu-btn--danger" style="margin-top: 10px;" />
                 </ui:VisualElement>
 
-                <ui:VisualElement class="csm-col-spacer" />
-
-                <!-- Column 2: Mode A (Existing) / Mode B (Custom) -->
-                <ui:VisualElement class="csm-panel" style="width: 42%;">
-                    <ui:Label name="MenuStep2Title" text="2. ORGANIZATION" class="csm-title-md" />
-                    <ui:VisualElement class="csm-seg-group csm-gap-sm">
-                        <ui:Button name="BtnModeExisting" text="Existing Club" class="csm-seg-btn csm-seg-btn--active csm-grow" />
-                        <ui:Button name="BtnModeCreate" text="Create Your Club" class="csm-seg-btn csm-grow" style="margin-right: 0;" />
+                <ui:VisualElement class="csm-panel csm-grow" style="padding: 26px 28px; max-width: 680px;">
+                    <ui:Label name="HomeHeroTag" text="EDITION 2012–2027+" class="csm-badge csm-badge--accent csm-gap-sm" style="align-self: flex-start;" />
+                    <ui:Label name="HomeHeroTitle" text="CS2 ESPORTS MANAGER" class="csm-title-xl" style="font-size: 24px; margin-bottom: 8px;" />
+                    <ui:Label name="HomeHeroDesc" text="Full Counter-Strike esports simulation..." class="csm-label-primary csm-text-wrap csm-gap-md" style="line-height: 20px;" />
+                    <ui:VisualElement class="csm-well csm-gap-md" style="padding: 14px 16px;">
+                        <ui:Label name="HomeFeat1" text="• 75+ Organizations, 160+ Legends" class="csm-label-muted csm-text-wrap csm-gap-xs" />
+                        <ui:Label name="HomeFeat2" text="• Round-by-round 2D Match Engine" class="csm-label-muted csm-text-wrap csm-gap-xs" />
+                        <ui:Label name="HomeFeat3" text="• Living AI World" class="csm-label-muted csm-text-wrap" />
                     </ui:VisualElement>
-
-                    <ui:TextField name="InputCampaignName" label="Career Name" value="My Legacy" class="csm-input" />
-                    <ui:TextField name="InputSeed" label="World Seed" value="20120821" class="csm-input" />
-
-                    <!-- Mode A Panel -->
-                    <ui:VisualElement name="PanelModeExisting" class="csm-grow">
-                        <ui:Label name="ExistingOrgCountLabel" text="Available clubs:" class="csm-label-muted csm-gap-xs" />
-                        <ui:ScrollView name="ExistingOrgScroll" class="csm-grow" />
-                    </ui:VisualElement>
-
-                    <!-- Mode B Panel -->
-                    <ui:VisualElement name="PanelModeCreate" class="csm-grow csm-hidden">
-                        <ui:VisualElement name="CustomClubPreviewCard" class="csm-card csm-row csm-gap-sm" />
-                        <ui:TextField name="InputCustomOrgName" label="Club Name" value="Vanguard Five" class="csm-input" />
-                        <ui:TextField name="InputCustomOrgTag" label="Tag (2-5)" value="V5" class="csm-input" />
-                        <ui:TextField name="InputCustomCountry" label="Country (ISO)" value="RU" class="csm-input" />
-                        <ui:DropdownField name="DropCustomRegion" label="Region" class="csm-input" />
-                        <ui:DropdownField name="DropCustomDifficulty" label="Difficulty" class="csm-input" />
-                        <ui:DropdownField name="DropCustomPalette" label="Colors" class="csm-input" />
-                        <ui:DropdownField name="DropCustomLogo" label="Club Crest" class="csm-input" />
-                    </ui:VisualElement>
-
-                    <ui:Button name="BtnStartCampaign" text="START CAREER" class="csm-button csm-button--primary" style="margin-top: 10px; height: 40px; margin-right: 0;" />
+                    <ui:Label name="HomeVersionLabel" text="v1.0 · Unity 6 · Crisp Native UI" class="csm-label-dim" />
                 </ui:VisualElement>
+            </ui:VisualElement>
 
-                <ui:VisualElement class="csm-col-spacer" />
+            <!-- SubScreen 2: New Career Wizard -->
+            <ui:VisualElement name="PanelMenuNewCareer" class="csm-grow csm-hidden">
+                <ui:VisualElement class="csm-row csm-space-between csm-gap-sm">
+                    <ui:Button name="BtnNewCareerBack" text="← Back to Menu" class="csm-button" />
+                    <ui:Button name="BtnStartCampaign" text="START CAREER" class="csm-button csm-button--primary" style="height: 38px; padding-left: 22px; padding-right: 22px; margin-right: 0;" />
+                </ui:VisualElement>
+                <ui:VisualElement class="csm-split-row">
+                    <!-- Column 1: Starting Era Timeline -->
+                    <ui:VisualElement class="csm-panel" style="width: 28%;">
+                        <ui:Label name="MenuStep1Title" text="1. STARTING ERA" class="csm-title-md" />
+                        <ui:ScrollView name="EraListScroll" class="csm-grow csm-gap-sm" />
+                        <ui:VisualElement class="csm-well">
+                            <ui:Label name="EraDetailsTitle" text="Era Details" class="csm-label-bold csm-gap-xs" />
+                            <ui:Label name="EraDetailsBody" text="" class="csm-label-muted csm-text-wrap csm-gap-xs" />
+                            <ui:VisualElement name="EraMapChipsRow" class="csm-row csm-wrap" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
 
-                <!-- Column 3: Load Existing Save -->
-                <ui:VisualElement class="csm-panel" style="width: 27%;">
+                    <ui:VisualElement class="csm-col-spacer" />
+
+                    <!-- Column 2: Mode A (Existing) / Mode B (Custom) -->
+                    <ui:VisualElement class="csm-panel" style="width: 39%;">
+                        <ui:Label name="MenuStep2Title" text="2. ORGANIZATION" class="csm-title-md" />
+                        <ui:VisualElement class="csm-seg-group csm-gap-sm">
+                            <ui:Button name="BtnModeExisting" text="Existing Club" class="csm-seg-btn csm-seg-btn--active csm-grow" />
+                            <ui:Button name="BtnModeCreate" text="Create Your Club" class="csm-seg-btn csm-grow" style="margin-right: 0;" />
+                        </ui:VisualElement>
+
+                        <ui:TextField name="InputCampaignName" label="Career Name" value="My Legacy" class="csm-input" />
+                        <ui:TextField name="InputSeed" label="World Seed" value="20120821" class="csm-input" />
+
+                        <!-- Mode A Panel -->
+                        <ui:VisualElement name="PanelModeExisting" class="csm-grow">
+                            <ui:Label name="ExistingOrgCountLabel" text="Available clubs:" class="csm-label-muted csm-gap-xs" />
+                            <ui:ScrollView name="ExistingOrgScroll" class="csm-grow" />
+                        </ui:VisualElement>
+
+                        <!-- Mode B Panel -->
+                        <ui:VisualElement name="PanelModeCreate" class="csm-grow csm-hidden">
+                            <ui:VisualElement name="CustomClubPreviewCard" class="csm-card csm-row csm-gap-sm" />
+                            <ui:TextField name="InputCustomOrgName" label="Club Name" value="Vanguard Five" class="csm-input" />
+                            <ui:TextField name="InputCustomOrgTag" label="Tag (2-5)" value="V5" class="csm-input" />
+                            <ui:TextField name="InputCustomCountry" label="Country (ISO)" value="RU" class="csm-input" />
+                            <ui:DropdownField name="DropCustomRegion" label="Region" class="csm-input" />
+                            <ui:DropdownField name="DropCustomDifficulty" label="Difficulty" class="csm-input" />
+                            <ui:DropdownField name="DropCustomPalette" label="Colors" class="csm-input" />
+                            <ui:DropdownField name="DropCustomLogo" label="Club Crest" class="csm-input" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="csm-col-spacer" />
+
+                    <!-- Column 3: Live Club & Roster Preview -->
+                    <ui:VisualElement class="csm-panel" style="width: 33%;">
+                        <ui:Label name="MenuPreviewTitle" text="CLUB &amp; ROSTER PREVIEW" class="csm-title-md" />
+                        <ui:VisualElement name="MenuClubPreviewHost" class="csm-well csm-gap-sm" />
+                        <ui:Label name="MenuRosterPreviewTitle" text="STARTING ROSTER" class="csm-section-label" />
+                        <ui:ScrollView name="MenuRosterPreviewScroll" class="csm-grow" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- SubScreen 3: Load Career -->
+            <ui:VisualElement name="PanelMenuLoad" class="csm-grow csm-hidden">
+                <ui:VisualElement class="csm-row csm-space-between csm-gap-sm">
+                    <ui:Button name="BtnLoadBack" text="← Back to Menu" class="csm-button" />
+                    <ui:Button name="BtnRefreshSaves" text="Refresh" class="csm-button" style="margin-right: 0;" />
+                </ui:VisualElement>
+                <ui:VisualElement class="csm-panel csm-grow">
                     <ui:Label name="MenuStep3Title" text="3. LOAD CAREER" class="csm-title-md" />
                     <ui:ScrollView name="MenuSavesScroll" class="csm-grow" />
-                    <ui:Button name="BtnRefreshSaves" text="Refresh" class="csm-button" style="margin-top: 8px; margin-right: 0;" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -77,24 +122,25 @@
             <ui:VisualElement class="csm-topbar">
                 <ui:VisualElement class="csm-topbar-club">
                     <ui:VisualElement name="TopClubBadgeHost" style="margin-right: 10px;" />
-                    <ui:VisualElement>
+                    <ui:VisualElement name="TopClubInfoHost">
                         <ui:Label name="TopOrgName" text="ORG NAME [TAG]" class="csm-label-bold" style="font-size: 14px;" />
-                        <ui:Label name="TopOrgMetrics" text="Budget: $0 | Rep: 0" class="csm-label-muted" style="font-size: 11px;" />
+                        <ui:Label name="TopOrgMetrics" text="Budget: $0 | Rep: 0" class="csm-label-muted" style="font-size: 12px;" />
                     </ui:VisualElement>
                     <ui:VisualElement class="csm-topbar-divider" />
                     <ui:Button name="BtnTopNextFocus" text="No upcoming match" class="csm-button csm-button--sm csm-button--ct" />
                 </ui:VisualElement>
 
-                <ui:VisualElement class="csm-row">
+                <ui:VisualElement class="csm-row csm-wrap">
                     <ui:Label name="TopRulesetBadge" text="MR15 | CS:GO" class="csm-badge csm-badge--ct" />
                     <ui:Label name="TopDateLabel" text="2012-08-21" class="csm-badge csm-badge--accent" />
                     <ui:Button name="BtnNextDay" text="+1 Day" class="csm-button csm-button--primary" />
                     <ui:Button name="BtnFastForward7" text="+7d" class="csm-button csm-button--sm" />
                     <ui:Button name="BtnFastForward30" text="+30d" class="csm-button csm-button--sm" />
                     <ui:Button name="BtnFastForwardEvent" text="To Event" class="csm-button csm-button--sm" />
-                    <ui:VisualElement class="csm-topbar-divider" style="margin: 0 8px;" />
+                    <ui:VisualElement class="csm-topbar-divider" style="margin: 0 6px;" />
                     <ui:Button name="BtnLangToggle" text="RU" class="csm-button csm-button--sm" />
                     <ui:Button name="BtnQuickSave" text="Save" class="csm-button csm-button--sm" />
+                    <ui:Button name="BtnOpenSettings" text="Settings" class="csm-button csm-button--sm" />
                     <ui:Button name="BtnBackToMenu" text="Menu" class="csm-button csm-button--sm csm-button--ghost" style="margin-right: 0;" />
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -135,6 +181,7 @@
                         </ui:VisualElement>
                         <ui:VisualElement name="DashKpiRow" class="csm-kpi-grid" />
                         <ui:VisualElement name="DashAlertStrip" class="csm-alert-strip csm-hidden" />
+                        <ui:VisualElement name="DashChecklistHost" class="csm-panel csm-panel--compact csm-gap-sm" />
                         <ui:VisualElement class="csm-split-row">
                             <ui:VisualElement class="csm-panel" style="width: 52%;">
                                 <ui:Label name="DashStartersTitle" text="STARTING FIVE" class="csm-title-md" />

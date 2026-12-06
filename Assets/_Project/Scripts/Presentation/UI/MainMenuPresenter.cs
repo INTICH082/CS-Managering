@@ -6,6 +6,7 @@ using CSManager.Core.Localization;
 using CSManager.Core.Persistence;
 using CSManager.Domain.Common;
 using CSManager.Domain.Organization;
+using CSManager.Domain.Players;
 using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
 using CSManager.Presentation.UI.Widgets;
@@ -15,7 +16,7 @@ using CSManager.UnityAdapters;
 namespace CSManager.Presentation.UI
 {
     /// <summary>
-    /// Presenter for the Main Menu & Career Setup screen (Era selection, Mode A/B club setup, Save loading).
+    /// Presenter for the Main Menu Landing Screen, New Career Wizard (with live Roster Preview), and Load Career Screen.
     /// </summary>
     public sealed class MainMenuPresenter
     {
@@ -31,15 +32,38 @@ namespace CSManager.Presentation.UI
         private readonly CampaignServiceHost _host;
         private readonly UiOverlayService _overlay;
         private readonly Action _onToggleLanguage;
+        private readonly Action _onOpenSettings;
 
+        // Top Header & Sub-screens
         private Label _appTitle;
         private Label _appSubtitle;
         private Label _menuStatusLabel;
+        private Button _btnMenuSettings;
         private Button _btnLangToggle;
+
+        private VisualElement _panelHome;
+        private VisualElement _panelNewCareer;
+        private VisualElement _panelLoad;
+
+        // Home Landing Screen
+        private Button _btnHomeContinue;
+        private Label _homeContinueSubLabel;
+        private Button _btnHomeNewCareer;
+        private Button _btnHomeLoadCareer;
+        private Button _btnHomeSettings;
+        private Button _btnHomeExit;
+        private Label _homeHeroTag;
+        private Label _homeHeroTitle;
+        private Label _homeHeroDesc;
+        private Label _homeFeat1;
+        private Label _homeFeat2;
+        private Label _homeFeat3;
+
+        // New Career Wizard
+        private Button _btnNewCareerBack;
+        private Button _btnStartCampaign;
         private Label _step1Title;
         private Label _step2Title;
-        private Label _step3Title;
-
         private ScrollView _eraListScroll;
         private Label _eraDetailsTitle;
         private Label _eraDetailsBody;
@@ -65,8 +89,16 @@ namespace CSManager.Presentation.UI
         private DropdownField _dropCustomDifficulty;
         private DropdownField _dropCustomPalette;
         private DropdownField _dropCustomLogo;
-        private Button _btnStartCampaign;
 
+        // Column 3: Live Club & Roster Preview
+        private Label _menuPreviewTitle;
+        private VisualElement _menuClubPreviewHost;
+        private Label _menuRosterPreviewTitle;
+        private ScrollView _menuRosterPreviewScroll;
+
+        // Load Career Screen
+        private Button _btnLoadBack;
+        private Label _step3Title;
         private ScrollView _menuSavesScroll;
         private Button _btnRefreshSaves;
 
@@ -74,25 +106,63 @@ namespace CSManager.Presentation.UI
         private int _selectedEraIndex;
         private CareerStartMode _selectedMode = CareerStartMode.ExistingOrganization;
         private string _selectedExistingOrgId;
+        private string _latestSaveId;
 
-        public MainMenuPresenter(CampaignServiceHost host, UiOverlayService overlay, Action onToggleLanguage)
+        private readonly List<Button> _eraButtons = new List<Button>();
+        private readonly Dictionary<string, Button> _existingOrgButtons = new Dictionary<string, Button>(StringComparer.Ordinal);
+
+        public MainMenuPresenter(
+            CampaignServiceHost host,
+            UiOverlayService overlay,
+            Action onToggleLanguage,
+            Action onOpenSettings)
         {
             _host = host;
             _overlay = overlay;
             _onToggleLanguage = onToggleLanguage;
+            _onOpenSettings = onOpenSettings;
         }
 
         public void Bind(VisualElement root)
         {
+            VisualElement backdropHost = root.Q<VisualElement>("MenuBackdropHost");
+            if (backdropHost != null)
+            {
+                backdropHost.Clear();
+                backdropHost.Add(new MenuBackdropElement());
+            }
+
             _appTitle = root.Q<Label>("MenuAppTitle");
             _appSubtitle = root.Q<Label>("MenuAppSubtitle");
             _menuStatusLabel = root.Q<Label>("MenuStatusLabel");
+            _btnMenuSettings = root.Q<Button>("BtnMenuSettings");
             _btnLangToggle = root.Q<Button>("BtnMenuLangToggle");
+
+            _panelHome = root.Q<VisualElement>("PanelMenuHome");
+            _panelNewCareer = root.Q<VisualElement>("PanelMenuNewCareer");
+            _panelLoad = root.Q<VisualElement>("PanelMenuLoad");
+
+            _btnHomeContinue = root.Q<Button>("BtnHomeContinue");
+            _homeContinueSubLabel = root.Q<Label>("HomeContinueSubLabel");
+            _btnHomeNewCareer = root.Q<Button>("BtnHomeNewCareer");
+            _btnHomeLoadCareer = root.Q<Button>("BtnHomeLoadCareer");
+            _btnHomeSettings = root.Q<Button>("BtnHomeSettings");
+            _btnHomeExit = root.Q<Button>("BtnHomeExit");
+            _homeHeroTag = root.Q<Label>("HomeHeroTag");
+            _homeHeroTitle = root.Q<Label>("HomeHeroTitle");
+            _homeHeroDesc = root.Q<Label>("HomeHeroDesc");
+            _homeFeat1 = root.Q<Label>("HomeFeat1");
+            _homeFeat2 = root.Q<Label>("HomeFeat2");
+            _homeFeat3 = root.Q<Label>("HomeFeat3");
+
+            _btnNewCareerBack = root.Q<Button>("BtnNewCareerBack");
+            _btnStartCampaign = root.Q<Button>("BtnStartCampaign");
             _step1Title = root.Q<Label>("MenuStep1Title");
             _step2Title = root.Q<Label>("MenuStep2Title");
             _step3Title = root.Q<Label>("MenuStep3Title");
 
             UiFonts.ApplyDisplay(_appTitle, bold: true);
+            UiFonts.ApplyDisplay(_homeHeroTitle, bold: true);
             UiFonts.ApplyDisplay(_step1Title, bold: true);
             UiFonts.ApplyDisplay(_step2Title, bold: true);
             UiFonts.ApplyDisplay(_step3Title, bold: true);
@@ -119,8 +189,14 @@ namespace CSManager.Presentation.UI
             _dropCustomDifficulty = root.Q<DropdownField>("DropCustomDifficulty");
             _dropCustomPalette = root.Q<DropdownField>("DropCustomPalette");
             _dropCustomLogo = root.Q<DropdownField>("DropCustomLogo");
-            _btnStartCampaign = root.Q<Button>("BtnStartCampaign");
 
+            _menuPreviewTitle = root.Q<Label>("MenuPreviewTitle");
+            _menuClubPreviewHost = root.Q<VisualElement>("MenuClubPreviewHost");
+            _menuRosterPreviewTitle = root.Q<Label>("MenuRosterPreviewTitle");
+            _menuRosterPreviewScroll = root.Q<ScrollView>("MenuRosterPreviewScroll");
+            UiFonts.ApplyDisplay(_menuPreviewTitle, bold: true);
+
+            _btnLoadBack = root.Q<Button>("BtnLoadBack");
             _menuSavesScroll = root.Q<ScrollView>("MenuSavesScroll");
             _btnRefreshSaves = root.Q<Button>("BtnRefreshSaves");
 
@@ -128,6 +204,23 @@ namespace CSManager.Presentation.UI
 
             _eraPresets = HistoricalTimelineCatalog.GetStartEraPresets();
             _btnLangToggle.clicked += () => _onToggleLanguage?.Invoke();
+            _btnMenuSettings.clicked += () => _onOpenSettings?.Invoke();
+
+            _btnHomeContinue.clicked += () =>
+            {
+                if (!string.IsNullOrEmpty(_latestSaveId))
+                {
+                    _host.LoadFromSlot(_latestSaveId);
+                }
+            };
+            _btnHomeNewCareer.clicked += ShowNewCareer;
+            _btnHomeLoadCareer.clicked += ShowLoadCareer;
+            _btnHomeSettings.clicked += () => _onOpenSettings?.Invoke();
+            _btnHomeExit.clicked += OnExitClicked;
+
+            _btnNewCareerBack.clicked += ShowHome;
+            _btnLoadBack.clicked += ShowHome;
+
             _btnModeExisting.clicked += () => SetStartMode(CareerStartMode.ExistingOrganization);
             _btnModeCreate.clicked += () => SetStartMode(CareerStartMode.CreateYourOrganization);
             _btnStartCampaign.clicked += OnStartCampaignClicked;
@@ -147,17 +240,51 @@ namespace CSManager.Presentation.UI
             _dropCustomLogo.choices = new List<string> { "Shield", "Hexagon", "Crest", "Chevron", "Diamond", "Crown" };
             _dropCustomLogo.index = 0;
 
-            _inputCustomOrgName.RegisterValueChangedCallback(_ => UpdateCustomPreview());
-            _inputCustomOrgTag.RegisterValueChangedCallback(_ => UpdateCustomPreview());
-            _inputCustomCountry.RegisterValueChangedCallback(_ => UpdateCustomPreview());
-            _dropCustomRegion.RegisterValueChangedCallback(_ => UpdateCustomPreview());
-            _dropCustomDifficulty.RegisterValueChangedCallback(_ => UpdateCustomPreview());
-            _dropCustomPalette.RegisterValueChangedCallback(_ => UpdateCustomPreview());
-            _dropCustomLogo.RegisterValueChangedCallback(_ => UpdateCustomPreview());
+            _inputCustomOrgName.RegisterValueChangedCallback(_ => { UpdateCustomPreview(); UpdateClubAndRosterPreview(); });
+            _inputCustomOrgTag.RegisterValueChangedCallback(_ => { UpdateCustomPreview(); UpdateClubAndRosterPreview(); });
+            _inputCustomCountry.RegisterValueChangedCallback(_ => { UpdateCustomPreview(); UpdateClubAndRosterPreview(); });
+            _dropCustomRegion.RegisterValueChangedCallback(_ => { UpdateCustomPreview(); UpdateClubAndRosterPreview(); });
+            _dropCustomDifficulty.RegisterValueChangedCallback(_ => { UpdateCustomPreview(); UpdateClubAndRosterPreview(); });
+            _dropCustomPalette.RegisterValueChangedCallback(_ => { UpdateCustomPreview(); UpdateClubAndRosterPreview(); });
+            _dropCustomLogo.RegisterValueChangedCallback(_ => { UpdateCustomPreview(); UpdateClubAndRosterPreview(); });
+
+            _overlay.BindTooltip(_btnMenuSettings, "tt.settings", titleKeyOrText: "set.title");
+            _overlay.BindTooltip(_btnHomeSettings, "tt.settings", titleKeyOrText: "set.title");
 
             SelectEra(0);
             SetStartMode(CareerStartMode.ExistingOrganization);
             ApplyLocalization();
+            ShowHome();
+        }
+
+        public void ResetToHome()
+        {
+            RefreshSaves();
+            ShowHome();
+        }
+
+        private void ShowHome()
+        {
+            _panelHome.RemoveFromClassList("csm-hidden");
+            _panelNewCareer.AddToClassList("csm-hidden");
+            _panelLoad.AddToClassList("csm-hidden");
+            RefreshHomeContinueState();
+        }
+
+        private void ShowNewCareer()
+        {
+            _panelHome.AddToClassList("csm-hidden");
+            _panelNewCareer.RemoveFromClassList("csm-hidden");
+            _panelLoad.AddToClassList("csm-hidden");
+            UpdateClubAndRosterPreview();
+        }
+
+        private void ShowLoadCareer()
+        {
+            _panelHome.AddToClassList("csm-hidden");
+            _panelNewCareer.AddToClassList("csm-hidden");
+            _panelLoad.RemoveFromClassList("csm-hidden");
+            RefreshSaves();
         }
 
         public void ApplyLocalization()
@@ -166,10 +293,29 @@ namespace CSManager.Presentation.UI
             _appTitle.text = Loc.Get("app.title");
             _appSubtitle.text = Loc.Get("app.subtitle");
             _menuStatusLabel.text = Loc.Get("menu.status_ready");
+            _btnMenuSettings.text = Loc.Get("top.settings");
             _btnLangToggle.text = Loc.LanguageCode;
+
+            _btnHomeContinue.text = Loc.Get("menu.continue");
+            _btnHomeNewCareer.text = Loc.Get("menu.new_career");
+            _btnHomeLoadCareer.text = Loc.Get("menu.load_career");
+            _btnHomeSettings.text = Loc.Get("menu.settings");
+            _btnHomeExit.text = Loc.Get("menu.exit");
+            _homeHeroTag.text = Loc.Get("menu.hero_tag");
+            _homeHeroTitle.text = Loc.Get("app.title");
+            _homeHeroDesc.text = Loc.Get("menu.hero_desc");
+            _homeFeat1.text = Loc.Get("menu.feat_1");
+            _homeFeat2.text = Loc.Get("menu.feat_2");
+            _homeFeat3.text = Loc.Get("menu.feat_3");
+
+            _btnNewCareerBack.text = Loc.Get("menu.back");
+            _btnLoadBack.text = Loc.Get("menu.back");
+
             _step1Title.text = Loc.Get("menu.step1_era");
             _step2Title.text = Loc.Get("menu.step2_org");
             _step3Title.text = Loc.Get("menu.step3_saves");
+            _menuPreviewTitle.text = Loc.Get("menu.preview_title");
+            _menuRosterPreviewTitle.text = Loc.Get("menu.preview_roster");
 
             _btnModeExisting.text = Loc.Get("menu.mode_existing");
             _btnModeCreate.text = Loc.Get("menu.mode_create");
@@ -189,6 +335,7 @@ namespace CSManager.Presentation.UI
 
             SelectEra(_selectedEraIndex);
             UpdateCustomPreview();
+            UpdateClubAndRosterPreview();
             RefreshSaves();
         }
 
@@ -203,6 +350,43 @@ namespace CSManager.Presentation.UI
         public void RefreshSaves()
         {
             PopulateSaveScroll(_menuSavesScroll, _host, _overlay, RefreshSaves);
+            RefreshHomeContinueState();
+        }
+
+        private void RefreshHomeContinueState()
+        {
+            if (_btnHomeContinue == null || _host == null) return;
+            IReadOnlyList<SaveSlotSummary> slots = _host.ListSaveSlots();
+            if (slots.Count > 0)
+            {
+                SaveSlotSummary latest = slots[0];
+                _latestSaveId = latest.SaveId;
+                _btnHomeContinue.SetEnabled(true);
+                _homeContinueSubLabel.text = Loc.Format("menu.last_save", latest.CampaignName, latest.GameDateIso);
+            }
+            else
+            {
+                _latestSaveId = null;
+                _btnHomeContinue.SetEnabled(false);
+                _homeContinueSubLabel.text = Loc.Get("menu.continue_none");
+            }
+        }
+
+        private void OnExitClicked()
+        {
+            _overlay.ShowConfirm(
+                Loc.Get("menu.exit_title"),
+                Loc.Get("menu.exit_msg"),
+                () =>
+                {
+#if UNITY_EDITOR
+                    UnityEditor.EditorApplication.isPlaying = false;
+#else
+                    Application.Quit();
+#endif
+                },
+                isDanger: true,
+                confirmLabel: Loc.Get("menu.exit"));
         }
 
         public static void PopulateSaveScroll(ScrollView scroll, CampaignServiceHost host, UiOverlayService overlay, Action onDeleted)
@@ -323,7 +507,18 @@ namespace CSManager.Presentation.UI
 
         private void RebuildEraList()
         {
+            if (_eraButtons.Count == _eraPresets.Count)
+            {
+                for (int i = 0; i < _eraButtons.Count; i++)
+                {
+                    if (i == _selectedEraIndex) _eraButtons[i].AddToClassList("csm-card--selected");
+                    else _eraButtons[i].RemoveFromClassList("csm-card--selected");
+                }
+                return;
+            }
+
             _eraListScroll.Clear();
+            _eraButtons.Clear();
             for (int i = 0; i < _eraPresets.Count; i++)
             {
                 int index = i;
@@ -355,6 +550,7 @@ namespace CSManager.Presentation.UI
                 card.Add(left);
                 card.Add(engineBadge);
                 _eraListScroll.Add(card);
+                _eraButtons.Add(card);
             }
         }
 
@@ -389,11 +585,14 @@ namespace CSManager.Presentation.UI
             _inputSeed.value = (preset.StartDate.Year * 10000 + preset.StartDate.Month * 100 + preset.StartDate.Day).ToString();
             RebuildEraList();
             RebuildExistingOrgsForEra(preset.StartDate.Year);
+            UpdateClubAndRosterPreview();
         }
 
         private void RebuildExistingOrgsForEra(int startYear)
         {
             _existingOrgScroll.Clear();
+            _existingOrgButtons.Clear();
+
             IReadOnlyList<HistoricalOrgTemplate> templates = HistoricalOrgCatalog.GetAllTemplates();
             int count = 0;
             string firstAvailable = null;
@@ -421,7 +620,8 @@ namespace CSManager.Presentation.UI
                 var card = new Button(() =>
                 {
                     _selectedExistingOrgId = capturedId;
-                    RebuildExistingOrgsForEra(startYear);
+                    UpdateExistingOrgSelectionHighlight();
+                    UpdateClubAndRosterPreview();
                 });
                 card.AddToClassList("csm-card");
                 card.AddToClassList("csm-card--interactive");
@@ -455,7 +655,7 @@ namespace CSManager.Presentation.UI
 
                 var subLbl = new Label($"{t.Region} · {Loc.Get("common.prototype")}: {t.InspiredBy} · Rep {t.BaseReputation}");
                 subLbl.AddToClassList("csm-label-muted");
-                subLbl.style.fontSize = 11;
+                subLbl.style.fontSize = 11.5f;
 
                 info.Add(nameRow);
                 info.Add(subLbl);
@@ -463,9 +663,190 @@ namespace CSManager.Presentation.UI
                 card.Add(badge);
                 card.Add(info);
                 _existingOrgScroll.Add(card);
+                _existingOrgButtons[capturedId] = card;
             }
 
             _existingOrgCountLabel.text = Loc.Format("menu.available_orgs", startYear, count);
+        }
+
+        private void UpdateExistingOrgSelectionHighlight()
+        {
+            foreach (KeyValuePair<string, Button> pair in _existingOrgButtons)
+            {
+                if (string.Equals(pair.Key, _selectedExistingOrgId, StringComparison.Ordinal))
+                    pair.Value.AddToClassList("csm-card--selected");
+                else
+                    pair.Value.RemoveFromClassList("csm-card--selected");
+            }
+        }
+
+        private void UpdateClubAndRosterPreview()
+        {
+            if (_menuClubPreviewHost == null || _menuRosterPreviewScroll == null) return;
+            _menuClubPreviewHost.Clear();
+            _menuRosterPreviewScroll.Clear();
+
+            EraPreset preset = _eraPresets[Mathf.Clamp(_selectedEraIndex, 0, _eraPresets.Count - 1)];
+            int startYear = preset.StartDate.Year;
+
+            var previewTimeline = new TimelineService(
+                HistoricalTimelineCatalog.CreateBase2012Ruleset(),
+                HistoricalTimelineCatalog.GetGlobalMilestones(),
+                preset.StartDate);
+            float economyScale = previewTimeline.CurrentRuleset.EconomyScaleMultiplier;
+
+            if (_selectedMode == CareerStartMode.CreateYourOrganization)
+            {
+                string orgName = string.IsNullOrWhiteSpace(_inputCustomOrgName.value) ? "Vanguard Five" : _inputCustomOrgName.value.Trim();
+                string tag = string.IsNullOrWhiteSpace(_inputCustomOrgTag.value) ? "V5" : _inputCustomOrgTag.value.Trim().ToUpperInvariant();
+                BrandColors colors = ColorPalettes[Mathf.Clamp(_dropCustomPalette.index, 0, ColorPalettes.Length - 1)].Colors;
+                string logoId = ClubBadgeElement.LogoPresetIds[Mathf.Clamp(_dropCustomLogo.index, 0, ClubBadgeElement.LogoPresetIds.Length - 1)];
+                StartDifficulty diff = (StartDifficulty)_dropCustomDifficulty.index;
+
+                double baseBal = diff == StartDifficulty.TycoonInvestor ? 3_000_000 :
+                    (diff == StartDifficulty.ProContender ? 1_200_000 :
+                    (diff == StartDifficulty.Challenger ? 450_000 : 120_000));
+                double startBudget = Math.Round(baseBal * economyScale, 0);
+                int startRep = diff == StartDifficulty.TycoonInvestor ? 550 :
+                    (diff == StartDifficulty.ProContender ? 420 :
+                    (diff == StartDifficulty.Challenger ? 260 : 120));
+
+                var topRow = new VisualElement();
+                topRow.AddToClassList("csm-row");
+                topRow.AddToClassList("csm-gap-sm");
+
+                var badge = new ClubBadgeElement(50f);
+                badge.SetClub(null, logoId, tag, colors);
+                badge.style.marginRight = 12;
+
+                var info = new VisualElement();
+                var titleLbl = new Label($"{orgName} [{tag}]");
+                titleLbl.AddToClassList("csm-title-md");
+                titleLbl.style.marginBottom = 2;
+                titleLbl.style.color = new StyleColor(new Color(0.95f, 0.96f, 0.98f));
+                UiFonts.ApplyDisplay(titleLbl, bold: true);
+
+                var metaLbl = new Label($"{(EsportsRegion)_dropCustomRegion.index} · {diff}");
+                metaLbl.AddToClassList("csm-label-muted");
+
+                info.Add(titleLbl);
+                info.Add(metaLbl);
+                topRow.Add(badge);
+                topRow.Add(info);
+                _menuClubPreviewHost.Add(topRow);
+
+                var statsLbl = new Label($"{Loc.Get("menu.preview_budget")}: ~${startBudget:N0}   ·   {Loc.Get("menu.preview_rep")}: {startRep}");
+                statsLbl.AddToClassList("csm-label-primary");
+                UiFonts.ApplyMono(statsLbl);
+                _menuClubPreviewHost.Add(statsLbl);
+
+                var hint = new Label(Loc.Get("menu.preview_custom_hint"));
+                hint.AddToClassList("csm-label-muted");
+                hint.AddToClassList("csm-text-wrap");
+                _menuRosterPreviewScroll.Add(hint);
+                return;
+            }
+
+            IReadOnlyList<HistoricalOrgTemplate> orgs = HistoricalOrgCatalog.GetAllTemplates();
+            HistoricalOrgTemplate selected = null;
+            for (int i = 0; i < orgs.Count; i++)
+            {
+                if (string.Equals(orgs[i].TemplateId, _selectedExistingOrgId, StringComparison.Ordinal))
+                {
+                    selected = orgs[i];
+                    break;
+                }
+            }
+            if (selected == null) return;
+
+            var headerRow = new VisualElement();
+            headerRow.AddToClassList("csm-row");
+            headerRow.AddToClassList("csm-gap-sm");
+
+            var clubBadge = new ClubBadgeElement(50f);
+            clubBadge.SetClub(selected.TemplateId, "logo_" + selected.TemplateId, selected.Tag, selected.Colors);
+            clubBadge.style.marginRight = 12;
+
+            var col = new VisualElement();
+            col.AddToClassList("csm-grow");
+            var orgTitle = new Label($"{selected.Name} [{selected.Tag}]");
+            orgTitle.AddToClassList("csm-title-md");
+            orgTitle.style.marginBottom = 2;
+            orgTitle.style.color = new StyleColor(new Color(0.95f, 0.96f, 0.98f));
+            UiFonts.ApplyDisplay(orgTitle, bold: true);
+
+            var orgSub = new Label($"{selected.Region} ({selected.CountryCode}) · {Loc.Get("common.prototype")}: {selected.InspiredBy}");
+            orgSub.AddToClassList("csm-label-muted");
+            orgSub.AddToClassList("csm-text-wrap");
+
+            col.Add(orgTitle);
+            col.Add(orgSub);
+            headerRow.Add(clubBadge);
+            headerRow.Add(col);
+            _menuClubPreviewHost.Add(headerRow);
+
+            double eraBudget = Math.Round(selected.BaseBalance2025 * economyScale, 0);
+            var metricsLbl = new Label(
+                $"{Loc.Get("menu.preview_budget")}: ${eraBudget:N0}   ·   {Loc.Get("menu.preview_rep")}: {selected.BaseReputation}   ·   {selected.Tier}");
+            metricsLbl.AddToClassList("csm-label-primary");
+            metricsLbl.AddToClassList("csm-text-wrap");
+            UiFonts.ApplyMono(metricsLbl);
+            _menuClubPreviewHost.Add(metricsLbl);
+
+            // Roster preview from HistoricalPlayerCatalog
+            IReadOnlyList<HistoricalPlayerTemplate> players = HistoricalPlayerCatalog.GetAllTemplates();
+            var matched = new List<HistoricalPlayerTemplate>();
+            for (int i = 0; i < players.Count; i++)
+            {
+                HistoricalPlayerTemplate p = players[i];
+                if (string.Equals(p.PreferredOrgTemplateId, selected.TemplateId, StringComparison.Ordinal) &&
+                    p.DebutYear <= startYear)
+                {
+                    matched.Add(p);
+                }
+            }
+            matched.Sort((a, b) => b.DebutYear.CompareTo(a.DebutYear));
+
+            int shown = 0;
+            for (int i = 0; i < matched.Count && shown < 6; i++)
+            {
+                HistoricalPlayerTemplate p = matched[i];
+                shown++;
+
+                var pCard = new VisualElement();
+                pCard.AddToClassList("csm-card");
+                pCard.style.flexDirection = FlexDirection.Row;
+                pCard.style.justifyContent = Justify.SpaceBetween;
+                pCard.style.alignItems = Align.Center;
+                pCard.style.paddingTop = 7;
+                pCard.style.paddingBottom = 7;
+
+                var left = new VisualElement();
+                var nickLbl = new Label($"{p.Nickname} ({p.FirstName} {p.LastName})");
+                nickLbl.AddToClassList("csm-label-bold");
+                var meta = new Label($"{p.Nationality} · {p.PrimaryRole} · {Loc.Get("common.prototype")}: {p.InspiredBy}");
+                meta.AddToClassList("csm-label-dim");
+                left.Add(nickLbl);
+                left.Add(meta);
+
+                var ovrBadge = new Label($"{p.PeakRating:F0}");
+                ovrBadge.AddToClassList("csm-badge");
+                ovrBadge.AddToClassList("csm-badge--accent");
+                ovrBadge.style.marginRight = 0;
+                UiFonts.ApplyMono(ovrBadge, bold: true);
+
+                pCard.Add(left);
+                pCard.Add(ovrBadge);
+                _menuRosterPreviewScroll.Add(pCard);
+            }
+
+            if (shown < 5)
+            {
+                var fillHint = new Label($"+ {5 - shown} regional talents generated on start");
+                fillHint.AddToClassList("csm-label-muted");
+                fillHint.style.marginTop = 4;
+                _menuRosterPreviewScroll.Add(fillHint);
+            }
         }
 
         private static bool IsTemplateAvailableInYear(IReadOnlyList<HistoricalOrgTemplate> templates, string id, int year)
@@ -497,6 +878,7 @@ namespace CSManager.Presentation.UI
                 _btnModeCreate.AddToClassList("csm-seg-btn--active");
                 _btnModeExisting.RemoveFromClassList("csm-seg-btn--active");
             }
+            UpdateClubAndRosterPreview();
         }
 
         private void OnStartCampaignClicked()

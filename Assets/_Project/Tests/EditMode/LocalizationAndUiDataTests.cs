@@ -15,10 +15,18 @@ namespace CSManager.Tests.EditMode
             Assert.AreEqual("Обзор", Loc.Get("nav.dashboard"));
             Assert.IsTrue(Loc.Get("tt.kast").Contains("KAST"));
             Assert.IsTrue(Loc.Get("tt.adr").Contains("ADR"));
+            Assert.AreNotEqual("menu.continue", Loc.Get("menu.continue"));
+            Assert.AreNotEqual("set.title", Loc.Get("set.title"));
+            Assert.AreNotEqual("matchday.title", Loc.Get("matchday.title"));
+            Assert.AreNotEqual("tt.stat_aim", Loc.Get("tt.stat_aim"));
 
             Loc.SetLanguage(GameLanguage.En);
             Assert.AreEqual("EN", Loc.LanguageCode);
             Assert.AreEqual("Dashboard", Loc.Get("nav.dashboard"));
+            Assert.AreNotEqual("menu.continue", Loc.Get("menu.continue"));
+            Assert.AreNotEqual("set.title", Loc.Get("set.title"));
+            Assert.AreNotEqual("matchday.title", Loc.Get("matchday.title"));
+            Assert.AreNotEqual("tt.stat_aim", Loc.Get("tt.stat_aim"));
 
             // Restore default
             Loc.SetLanguage(GameLanguage.Ru);

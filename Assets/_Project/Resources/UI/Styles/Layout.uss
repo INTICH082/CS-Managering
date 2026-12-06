@@ -2,12 +2,13 @@
 
 /* TopBar */
 .csm-topbar {
-    height: 62px;
+    min-height: 58px;
     background-color: var(--color-bg-shell);
     border-bottom-width: 1px;
     border-bottom-color: var(--color-border-subtle);
-    padding: 0 18px;
+    padding: 6px 14px;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
@@ -16,18 +17,20 @@
 .csm-topbar-club {
     flex-direction: row;
     align-items: center;
+    flex-shrink: 1;
 }
 
 .csm-topbar-divider {
     width: 1px;
-    height: 28px;
+    height: 26px;
     background-color: var(--color-border-subtle);
-    margin: 0 12px;
+    margin: 0 10px;
 }
 
 /* Sidebar */
 .csm-sidebar {
-    width: 224px;
+    width: 212px;
+    min-width: 185px;
     background-color: var(--color-bg-shell);
     border-right-width: 1px;
     border-right-color: var(--color-border-subtle);
@@ -36,10 +39,10 @@
 }
 
 .csm-nav-group-title {
-    font-size: 10px;
+    font-size: 11px;
     -unity-font-style: bold;
     color: var(--color-text-muted);
-    letter-spacing: 1.2px;
+    letter-spacing: 1.1px;
     padding: 10px 10px 4px 10px;
 }
 
@@ -53,17 +56,22 @@
     padding: 8px 10px;
     margin-bottom: 2px;
     -unity-text-align: middle-left;
-    font-size: 12px;
+    font-size: 13px;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    transition-property: background-color, color, border-left-color;
+    transition-property: background-color, color, border-left-color, translate;
     transition-duration: 0.12s;
 }
 
 .csm-nav-btn:hover {
     background-color: var(--color-bg-card);
     color: var(--color-text-primary);
+    translate: 2px 0;
+}
+
+.csm-nav-btn:active {
+    scale: 0.985 0.985;
 }
 
 .csm-nav-btn--active {

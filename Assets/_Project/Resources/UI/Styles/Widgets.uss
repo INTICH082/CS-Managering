@@ -46,8 +46,8 @@
 /* Role Badges */
 .csm-role-badge {
     border-radius: var(--radius-xs);
-    padding: 2px 6px;
-    font-size: 10px;
+    padding: 2px 7px;
+    font-size: 11px;
     -unity-font-style: bold;
     border-width: 1px;
     margin-right: 4px;
@@ -85,10 +85,10 @@
 }
 
 .csm-kpi-label {
-    font-size: 10px;
+    font-size: 11px;
     -unity-font-style: bold;
     color: var(--color-text-muted);
-    letter-spacing: 0.8px;
+    letter-spacing: 0.7px;
     margin-bottom: 4px;
 }
 
@@ -229,14 +229,26 @@
 /* Tooltip Popup */
 .csm-tooltip-popup {
     position: absolute;
-    max-width: 280px;
-    background-color: #0D121A;
+    max-width: 320px;
+    background-color: #0B1018;
     border-color: var(--color-accent-primary);
     border-width: 1px;
-    border-radius: var(--radius-sm);
-    padding: 7px 10px;
+    border-left-width: 3px;
+    border-radius: var(--radius-md);
+    padding: 9px 12px;
+}
+
+.csm-tooltip-title {
+    color: var(--color-accent-primary);
+    font-size: 12px;
+    -unity-font-style: bold;
+    margin-bottom: 3px;
+    white-space: normal;
+}
+
+.csm-tooltip-body {
     color: var(--color-text-primary);
-    font-size: 11px;
+    font-size: 12px;
     white-space: normal;
 }
 
@@ -299,9 +311,9 @@
 
 .csm-cal-event-dot {
     border-radius: 3px;
-    padding: 1px 4px;
+    padding: 2px 5px;
     margin-top: 2px;
-    font-size: 9px;
+    font-size: 10.5px;
     color: #FFFFFF;
     overflow: hidden;
     max-width: 100%;

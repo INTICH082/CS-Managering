@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
@@ -104,7 +105,19 @@ namespace CSManager.Presentation.UI
                 return null;
             }
 
-            FontAsset fa = FontAsset.CreateFontAsset(ttf);
+            FontAsset fa = FontAsset.CreateFontAsset(
+                ttf,
+                64,
+                6,
+                GlyphRenderMode.SDFAA_HINTED,
+                2048,
+                2048,
+                AtlasPopulationMode.Dynamic,
+                true);
+            if (fa == null)
+            {
+                fa = FontAsset.CreateFontAsset(ttf);
+            }
             if (fa != null)
             {
                 fa.name = ttf.name + "_SDF";

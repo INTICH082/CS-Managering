@@ -180,6 +180,8 @@ namespace CSManager.Presentation.UI
             _btnList.clicked += OnToggleTransferList;
             _btnRelease.clicked += OnReleasePlayer;
 
+            _overlay.BindTooltip(_btnScoutTarget, "tt.scouting", titleKeyOrText: "tr.scout_btn");
+
             // Training
             _trainingHeaderTitle = root.Q<Label>("TrainingHeaderTitle");
             _trainingKpiRow = root.Q<VisualElement>("TrainingKpiRow");
@@ -196,6 +198,9 @@ namespace CSManager.Presentation.UI
             _btnTrnBalanced.clicked += () => ApplyTrainingPreset(0);
             _btnTrnIntense.clicked += () => ApplyTrainingPreset(1);
             _btnTrnRecovery.clicked += () => ApplyTrainingPreset(2);
+
+            _overlay.BindTooltip(_btnBoot7, "tt.bootcamp", titleKeyOrText: "trn.bootcamp7");
+            _overlay.BindTooltip(_btnBoot14, "tt.bootcamp", titleKeyOrText: "trn.bootcamp14");
 
             // Tactics
             _tacticsHeaderTitle = root.Q<Label>("TacticsHeaderTitle");
@@ -245,6 +250,9 @@ namespace CSManager.Presentation.UI
             _sliderTacticAggression.RegisterValueChangedCallback(_ => SaveCurrentMapTactic());
             _sliderTacticUtility.RegisterValueChangedCallback(_ => SaveCurrentMapTactic());
             _btnSaveTacticPreset.clicked += OnSaveTacticPreset;
+
+            _overlay.BindTooltip(_sliderTacticAggression, "tt.tactic_aggro", titleKeyOrText: "tac.aggression");
+            _overlay.BindTooltip(_sliderTacticUtility, "tt.tactic_utility", titleKeyOrText: "tac.utility");
 
             // Staff
             _staffHeaderTitle = root.Q<Label>("StaffHeaderTitle");
@@ -326,6 +334,17 @@ namespace CSManager.Presentation.UI
             _selectedTransferPlayerId = playerId;
             _transferFilter = TransferFilterMode.All;
             SetTransferFilter(TransferFilterMode.All);
+        }
+
+        public void RefreshView(string viewKey)
+        {
+            switch (viewKey)
+            {
+                case "Transfers": RefreshTransfers(); break;
+                case "Training": RefreshTraining(); break;
+                case "Tactics": RefreshTactics(); break;
+                case "Staff": RefreshStaff(); break;
+            }
         }
 
         public void RefreshAll()

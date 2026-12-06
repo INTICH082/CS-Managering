@@ -479,8 +479,15 @@ namespace CSManager.Presentation.UI
             nameLbl.style.marginRight = 6;
             UiFonts.ApplyDisplay(nameLbl, bold: true);
             nameRow.Add(nameLbl);
-            nameRow.Add(UiWidgets.CreateRoleBadge(p.PrimaryRole));
-            if (p.SecondaryRole != p.PrimaryRole) nameRow.Add(UiWidgets.CreateRoleBadge(p.SecondaryRole));
+            Label roleBadge1 = UiWidgets.CreateRoleBadge(p.PrimaryRole);
+            _overlay.BindTooltip(roleBadge1, GetRoleTooltipKey(p.PrimaryRole), isLocKey: true);
+            nameRow.Add(roleBadge1);
+            if (p.SecondaryRole != p.PrimaryRole)
+            {
+                Label roleBadge2 = UiWidgets.CreateRoleBadge(p.SecondaryRole);
+                _overlay.BindTooltip(roleBadge2, GetRoleTooltipKey(p.SecondaryRole), isLocKey: true);
+                nameRow.Add(roleBadge2);
+            }
 
             var sub1 = new Label($"{p.Nationality} · {Loc.Format("squad.age_years", age)} · {Loc.Get("common.prototype")}: {p.InspiredBy}");
             sub1.AddToClassList("csm-label-muted");
@@ -493,6 +500,7 @@ namespace CSManager.Presentation.UI
             sub2.AddToClassList("csm-label-dim");
             sub2.AddToClassList("csm-text-wrap");
             UiFonts.ApplyMono(sub2);
+            _overlay.BindTooltip(sub2, "tt.potential", isLocKey: true);
 
             bio.Add(nameRow);
             bio.Add(sub1);
@@ -553,20 +561,20 @@ namespace CSManager.Presentation.UI
             {
                 BuildTwoColStatBlock(_profileScroll, new (string Label, float Val, string Tip)[]
                 {
-                    ("Aim", p.Gameplay.Aim, null),
-                    ("Reflexes", p.Gameplay.Reflexes, null),
-                    ("Movement", p.Gameplay.Movement, null),
-                    ("Crosshair", p.Gameplay.CrosshairPlacement, null),
-                    ("Game Sense", p.Gameplay.GameSense, null),
-                    ("Positioning", p.Gameplay.Positioning, null),
-                    ("Utility", p.Gameplay.UtilityUsage, null),
-                    ("Clutch", p.Gameplay.Clutch, null),
-                    ("Entry", p.Gameplay.EntryFragging, null),
-                    ("Trading", p.Gameplay.Trading, null),
-                    ("Comms", p.Gameplay.Communication, null),
-                    ("Consistency", p.Gameplay.Consistency, null),
-                    ("Adaptability", p.Gameplay.Adaptability, null),
-                    ("Form", p.CurrentForm, null)
+                    ("Aim", p.Gameplay.Aim, "tt.stat_aim"),
+                    ("Reflexes", p.Gameplay.Reflexes, "tt.stat_reflexes"),
+                    ("Movement", p.Gameplay.Movement, "tt.stat_movement"),
+                    ("Crosshair", p.Gameplay.CrosshairPlacement, "tt.stat_crosshair"),
+                    ("Game Sense", p.Gameplay.GameSense, "tt.stat_gamesense"),
+                    ("Positioning", p.Gameplay.Positioning, "tt.stat_positioning"),
+                    ("Utility", p.Gameplay.UtilityUsage, "tt.stat_utility"),
+                    ("Clutch", p.Gameplay.Clutch, "tt.stat_clutch"),
+                    ("Entry", p.Gameplay.EntryFragging, "tt.stat_entry"),
+                    ("Trading", p.Gameplay.Trading, "tt.stat_trading"),
+                    ("Comms", p.Gameplay.Communication, "tt.stat_comm"),
+                    ("Consistency", p.Gameplay.Consistency, "tt.stat_consistency"),
+                    ("Adaptability", p.Gameplay.Adaptability, "tt.stat_adaptability"),
+                    ("Form", p.CurrentForm, "tt.rating")
                 });
             }
             else if (_profileTab == 1)
@@ -574,27 +582,27 @@ namespace CSManager.Presentation.UI
                 _profileScroll.Add(UiWidgets.CreateSectionHeader("CONDITION & MENTAL"));
                 BuildTwoColStatBlock(_profileScroll, new (string Label, float Val, string Tip)[]
                 {
-                    ("Morale", p.Morale, null),
+                    ("Morale", p.Morale, "tt.stat_motivation"),
                     ("Fatigue", p.Fatigue, "tt.fatigue"),
-                    ("Confidence", p.Mental.Confidence, null),
-                    ("Discipline", p.Mental.Discipline, null),
-                    ("Leadership", p.Mental.Leadership, null),
-                    ("Ambition", p.Mental.Ambition, null),
-                    ("Teamwork", p.Mental.Teamwork, null),
-                    ("Stress Resist", p.Mental.StressResistance, null),
-                    ("Motivation", p.Mental.Motivation, null),
-                    ("Temperament", p.Mental.Temperament, null)
+                    ("Confidence", p.Mental.Confidence, "tt.stat_confidence"),
+                    ("Discipline", p.Mental.Discipline, "tt.stat_discipline"),
+                    ("Leadership", p.Mental.Leadership, "tt.stat_leadership"),
+                    ("Ambition", p.Mental.Ambition, "tt.stat_ambition"),
+                    ("Teamwork", p.Mental.Teamwork, "tt.stat_teamwork"),
+                    ("Stress Resist", p.Mental.StressResistance, "tt.stat_stress"),
+                    ("Motivation", p.Mental.Motivation, "tt.stat_motivation"),
+                    ("Temperament", p.Mental.Temperament, "tt.stat_temperament")
                 });
 
                 _profileScroll.Add(UiWidgets.CreateSectionHeader("ROLE PROFICIENCIES"));
                 BuildTwoColStatBlock(_profileScroll, new (string Label, float Val, string Tip)[]
                 {
-                    ("IGL", p.Roles.IGL, null),
-                    ("AWPer", p.Roles.AWPer, null),
-                    ("Entry Fragger", p.Roles.EntryFragger, null),
-                    ("Support", p.Roles.Support, null),
-                    ("Lurker", p.Roles.Lurker, null),
-                    ("Rifler", p.Roles.Rifler, null)
+                    ("IGL", p.Roles.IGL, "tt.role_igl"),
+                    ("AWPer", p.Roles.AWPer, "tt.role_awper"),
+                    ("Entry Fragger", p.Roles.EntryFragger, "tt.role_entry"),
+                    ("Support", p.Roles.Support, "tt.role_support"),
+                    ("Lurker", p.Roles.Lurker, "tt.role_lurker"),
+                    ("Rifler", p.Roles.Rifler, "tt.role_rifler")
                 });
             }
             else
@@ -663,6 +671,19 @@ namespace CSManager.Presentation.UI
                 }
 
                 parent.Add(row);
+            }
+        }
+
+        private static string GetRoleTooltipKey(PlayerRole role)
+        {
+            switch (role)
+            {
+                case PlayerRole.IGL: return "tt.role_igl";
+                case PlayerRole.AWPer: return "tt.role_awper";
+                case PlayerRole.EntryFragger: return "tt.role_entry";
+                case PlayerRole.Support: return "tt.role_support";
+                case PlayerRole.Lurker: return "tt.role_lurker";
+                default: return "tt.role_rifler";
             }
         }
 

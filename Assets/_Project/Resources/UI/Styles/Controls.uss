@@ -25,6 +25,64 @@
     scale: 0.97 0.97;
 }
 
+.csm-button:disabled {
+    opacity: 0.42;
+}
+
+/* Main Menu Hero Buttons */
+.csm-menu-btn {
+    background-color: rgba(25, 34, 48, 0.92);
+    color: var(--color-text-primary);
+    border-color: var(--color-border-subtle);
+    border-left-width: 3px;
+    border-left-color: var(--color-border-bright);
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    padding: 13px 18px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    letter-spacing: 0.7px;
+    transition-property: background-color, border-color, border-left-color, translate, scale;
+    transition-duration: 0.14s;
+}
+
+.csm-menu-btn:hover {
+    background-color: var(--color-bg-hover);
+    border-color: var(--color-border-bright);
+    border-left-color: var(--color-accent-primary);
+    translate: 4px 0;
+    color: #FFFFFF;
+}
+
+.csm-menu-btn:active {
+    scale: 0.985 0.985;
+}
+
+.csm-menu-btn:disabled {
+    opacity: 0.4;
+}
+
+.csm-menu-btn--primary {
+    background-color: var(--color-accent-primary);
+    color: #080B10;
+    border-color: var(--color-accent-primary);
+    border-left-color: #FFFFFF;
+}
+
+.csm-menu-btn--primary:hover {
+    background-color: var(--color-accent-primary-hover);
+    border-color: var(--color-accent-primary-hover);
+    border-left-color: #080B10;
+    color: #080B10;
+}
+
+.csm-menu-btn--danger:hover {
+    border-left-color: var(--color-status-danger);
+    color: #FCA5A5;
+}
+
 .csm-button--sm {
     padding: 4px 10px;
     font-size: 11px;

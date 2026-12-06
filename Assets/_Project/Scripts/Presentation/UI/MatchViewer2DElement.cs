@@ -131,10 +131,15 @@ namespace CSManager.Presentation.UI
                 string shortText = isSite ? z.DisplayName.ToUpperInvariant() : z.DisplayName;
                 var lbl = new Label(shortText) { pickingMode = PickingMode.Ignore };
                 lbl.style.position = Position.Absolute;
-                lbl.style.fontSize = isSite ? 9 : 8;
-                lbl.style.color = new StyleColor(isSite ? new Color(0.98f, 0.78f, 0.22f, 0.85f) : new Color(0.55f, 0.64f, 0.74f, 0.75f));
+                lbl.style.fontSize = isSite ? 11 : 10.5f;
+                lbl.style.color = new StyleColor(isSite ? new Color(0.98f, 0.80f, 0.25f, 0.95f) : new Color(0.72f, 0.80f, 0.90f, 0.88f));
                 lbl.style.unityTextAlign = TextAnchor.MiddleCenter;
-                lbl.style.width = 86;
+                lbl.style.width = 96;
+                lbl.style.backgroundColor = new StyleColor(new Color(0.03f, 0.05f, 0.08f, 0.55f));
+                lbl.style.borderTopLeftRadius = 3;
+                lbl.style.borderTopRightRadius = 3;
+                lbl.style.borderBottomLeftRadius = 3;
+                lbl.style.borderBottomRightRadius = 3;
                 UiFonts.ApplyMono(lbl, bold: isSite);
                 _overlayLayer.Add(lbl);
                 _zoneLabels.Add(lbl);
@@ -159,7 +164,7 @@ namespace CSManager.Presentation.UI
             {
                 MapZoneNode z = _map.Zones[i];
                 Vector2 pt = ToPx(z.X, z.Y);
-                _zoneLabels[i].style.left = pt.x - 43f;
+                _zoneLabels[i].style.left = pt.x - 48f;
                 _zoneLabels[i].style.top = pt.y + 13f;
             }
 
@@ -369,8 +374,8 @@ namespace CSManager.Presentation.UI
                 }
 
                 nameLbl.RemoveFromClassList("csm-hidden");
-                nameLbl.style.left = pos.x - 36f;
-                nameLbl.style.top = pos.y - 19f;
+                nameLbl.style.left = pos.x - 41f;
+                nameLbl.style.top = pos.y - 21f;
                 nameLbl.style.color = new StyleColor(m.IsT ? new Color(1f, 0.80f, 0.60f) : new Color(0.75f, 0.90f, 1f));
 
                 Color sideColor = m.IsT ? new Color(0.98f, 0.48f, 0.12f) : new Color(0.22f, 0.68f, 0.96f);
@@ -411,8 +416,8 @@ namespace CSManager.Presentation.UI
 
             var lbl = new Label(nickname) { pickingMode = PickingMode.Ignore };
             lbl.style.position = Position.Absolute;
-            lbl.style.width = 72;
-            lbl.style.fontSize = 9;
+            lbl.style.width = 82;
+            lbl.style.fontSize = 11;
             lbl.style.unityTextAlign = TextAnchor.MiddleCenter;
             lbl.style.backgroundColor = new StyleColor(new Color(0.03f, 0.05f, 0.08f, 0.75f));
             lbl.style.borderTopLeftRadius = 2;

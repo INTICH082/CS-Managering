@@ -13,6 +13,13 @@ using CSManager.UnityAdapters;
 
 namespace CSManager.Presentation.UI
 {
+    public enum MatchPresentationMode
+    {
+        Scoreboard = 0,
+        LiveText = 1,
+        Viewer2D = 2
+    }
+
     /// <summary>
     /// Presenter for Match Center: Instant Sim, Live Text Commentary, Broadcast Scoreboard,
     /// Horizontal Round Timeline, and smooth 2D Match Viewer.
@@ -156,6 +163,13 @@ namespace CSManager.Presentation.UI
             _btnViewerSpeed.clicked += CycleViewerSpeed;
             _dropViewerPov.RegisterValueChangedCallback(_ => RefreshViewer2DFrame());
 
+            _viewerSpeed = Mathf.Clamp(GameSettingsService.Current.DefaultViewerSpeed, 1, 4);
+            _btnViewerSpeed.text = $"{_viewerSpeed:0}x";
+
+            _overlay.BindTooltip(_btnInstant, "Instant Simulation: simulates the entire series immediately and opens the final scoreboard.", isLocKey: false);
+            _overlay.BindTooltip(_btnLive, "Live Text Commentary: watch the match unfold round-by-round in live text broadcast.", isLocKey: false);
+            _overlay.BindTooltip(_btnViewer2D, "2D Match Viewer: watch animated player movements, utility grenades, kills, and bomb plants on the radar.", isLocKey: false);
+
             ApplyLocalization();
         }
 
@@ -187,16 +201,41 @@ namespace CSManager.Presentation.UI
             }
         }
 
-        public void OpenMatchResult(MatchSimulationResult result)
+        public void OpenMatchResult(MatchSimulationResult result, MatchPresentationMode mode = MatchPresentationMode.Scoreboard)
         {
             StopLiveTimer();
             StopViewerTimer();
             _activeResult = result;
             _activeMapIndex = 0;
-            _liveModeActive = false;
-            _viewerModeActive = false;
-            _liveRevealedRounds = result != null && result.Maps.Count > 0 ? result.Maps[0].Rounds.Count : 0;
-            SetSubMode(show2d: false);
+
+            _viewerSpeed = Mathf.Clamp(GameSettingsService.Current.DefaultViewerSpeed, 1, 4);
+            if (_btnViewerSpeed != null) _btnViewerSpeed.text = $"{_viewerSpeed:0}x";
+
+            if (mode == MatchPresentationMode.LiveText)
+            {
+                _liveModeActive = true;
+                _liveAutoPlaying = true;
+                _viewerModeActive = false;
+                _liveRevealedRounds = 1;
+                SetSubMode(show2d: false);
+                StartLiveTimer();
+            }
+            else if (mode == MatchPresentationMode.Viewer2D)
+            {
+                _liveModeActive = true;
+                _viewerModeActive = true;
+                _liveRevealedRounds = 1;
+                SetSubMode(show2d: true);
+                StartViewer2D(autoPlay: true);
+            }
+            else
+            {
+                _liveModeActive = false;
+                _viewerModeActive = false;
+                _liveRevealedRounds = result != null && result.Maps.Count > 0 ? result.Maps[0].Rounds.Count : 0;
+                SetSubMode(show2d: false);
+            }
+
             RenderActiveMatch();
         }
 

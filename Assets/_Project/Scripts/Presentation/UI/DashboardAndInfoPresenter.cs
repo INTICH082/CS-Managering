@@ -4,12 +4,14 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using CSManager.Core.Localization;
 using CSManager.Core.Time;
+using CSManager.Domain.Competitions;
 using CSManager.Domain.Finance;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Players;
 using CSManager.Domain.Timeline;
 using CSManager.Presentation.UI.Widgets;
 using CSManager.Simulation;
+using CSManager.Simulation.Competitions;
 using CSManager.Simulation.Finance;
 using CSManager.Simulation.Players;
 using CSManager.UnityAdapters;
@@ -26,12 +28,15 @@ namespace CSManager.Presentation.UI
         private readonly Action _onStateMutated;
         private readonly Action<string> _switchView;
         private readonly Action<string> _inspectPlayer;
+        private readonly Action _onFastForwardEvent;
+        private readonly Action<TournamentFixture> _onRequestPlayFixture;
 
         // Dashboard
         private Label _dashHeaderTitle;
         private Label _dashEraBadge;
         private VisualElement _dashKpiRow;
         private VisualElement _dashAlertStrip;
+        private VisualElement _dashChecklistHost;
         private Label _dashStartersTitle;
         private VisualElement _dashStartersHost;
         private Label _dashUpcomingTitle;
@@ -85,13 +90,17 @@ namespace CSManager.Presentation.UI
             UiOverlayService overlay,
             Action onStateMutated,
             Action<string> switchView,
-            Action<string> inspectPlayer)
+            Action<string> inspectPlayer,
+            Action onFastForwardEvent = null,
+            Action<TournamentFixture> onRequestPlayFixture = null)
         {
             _host = host;
             _overlay = overlay;
             _onStateMutated = onStateMutated;
             _switchView = switchView;
             _inspectPlayer = inspectPlayer;
+            _onFastForwardEvent = onFastForwardEvent;
+            _onRequestPlayFixture = onRequestPlayFixture;
         }
 
         public void Bind(VisualElement root)
@@ -101,6 +110,7 @@ namespace CSManager.Presentation.UI
             _dashEraBadge = root.Q<Label>("DashEraBadge");
             _dashKpiRow = root.Q<VisualElement>("DashKpiRow");
             _dashAlertStrip = root.Q<VisualElement>("DashAlertStrip");
+            _dashChecklistHost = root.Q<VisualElement>("DashChecklistHost");
             _dashStartersTitle = root.Q<Label>("DashStartersTitle");
             _dashStartersHost = root.Q<VisualElement>("DashStartersHost");
             _dashUpcomingTitle = root.Q<Label>("DashUpcomingTitle");
@@ -206,6 +216,21 @@ namespace CSManager.Presentation.UI
             _btnSaveCustomSlot.text = Loc.Get("save.save_slot");
         }
 
+        public void RefreshView(string viewKey)
+        {
+            CampaignSession session = _host.ActiveSession;
+            if (session == null) return;
+
+            switch (viewKey)
+            {
+                case "Dashboard": RefreshDashboard(session); break;
+                case "Calendar": RefreshCalendar(session); break;
+                case "Organization": RefreshOrganization(session); break;
+                case "News": RefreshNews(session); break;
+                case "SaveLoad": RefreshSaves(); break;
+            }
+        }
+
         public void RefreshAll()
         {
             CampaignSession session = _host.ActiveSession;
@@ -242,29 +267,37 @@ namespace CSManager.Presentation.UI
             TeamEvaluationSummary eval = myTeam != null ? TeamRosterService.EvaluateTeam(session.State, myTeam) : new TeamEvaluationSummary();
 
             _dashKpiRow.Clear();
-            _dashKpiRow.Add(UiWidgets.CreateKpiTile(
+            VisualElement kpiRank = UiWidgets.CreateKpiTile(
                 Loc.Get("dash.kpi_rank"),
                 worldRank > 0 ? $"#{worldRank}" : "—",
                 $"{rankKind}: {rankPts:F0} pts",
-                accentOverride: new Color(0.96f, 0.62f, 0.04f)));
+                accentOverride: new Color(0.96f, 0.62f, 0.04f));
+            _overlay.BindTooltip(kpiRank, rules.HasVrsRanking ? "tt.vrs" : "tt.hltv", titleKeyOrText: "dash.kpi_rank");
+            _dashKpiRow.Add(kpiRank);
 
-            _dashKpiRow.Add(UiWidgets.CreateKpiTile(
+            VisualElement kpiBalance = UiWidgets.CreateKpiTile(
                 Loc.Get("dash.kpi_balance"),
                 $"${org.Balance:N0}",
                 $"{netSign}${forecast.NetCashflow:N0}{Loc.Get("common.per_month")}",
-                accentOverride: org.Balance < 0 ? new Color(0.94f, 0.27f, 0.27f) : new Color(0.13f, 0.77f, 0.37f)));
+                accentOverride: org.Balance < 0 ? new Color(0.94f, 0.27f, 0.27f) : new Color(0.13f, 0.77f, 0.37f));
+            _overlay.BindTooltip(kpiBalance, "tt.budget", titleKeyOrText: "dash.kpi_balance");
+            _dashKpiRow.Add(kpiBalance);
 
-            _dashKpiRow.Add(UiWidgets.CreateKpiTile(
+            VisualElement kpiTeam = UiWidgets.CreateKpiTile(
                 Loc.Get("dash.kpi_team"),
                 $"{eval.EffectiveRating:F1} OVR",
                 Loc.Format("dash.synergy", myTeam != null ? myTeam.TeamSynergy : 0f),
-                accentOverride: new Color(0.22f, 0.74f, 0.97f)));
+                accentOverride: new Color(0.22f, 0.74f, 0.97f));
+            _overlay.BindTooltip(kpiTeam, "tt.synergy", titleKeyOrText: "dash.kpi_team");
+            _dashKpiRow.Add(kpiTeam);
 
-            _dashKpiRow.Add(UiWidgets.CreateKpiTile(
+            VisualElement kpiEra = UiWidgets.CreateKpiTile(
                 Loc.Get("dash.kpi_era"),
                 rules.IsCs2Engine ? $"CS2 · MR{rules.RoundsPerHalf}" : $"CS:GO · MR{rules.RoundsPerHalf}",
                 $"Major: {(rules.HasMajorSystem ? Loc.Get("common.yes") : Loc.Get("common.no"))} · Teams: {session.State.Teams.Count}",
-                isLast: true));
+                isLast: true);
+            _overlay.BindTooltip(kpiEra, "tt.ruleset", titleKeyOrText: "dash.kpi_era");
+            _dashKpiRow.Add(kpiEra);
 
             // Alerts Strip
             _dashAlertStrip.Clear();
@@ -297,6 +330,9 @@ namespace CSManager.Presentation.UI
 
             if (hasAlerts) _dashAlertStrip.RemoveFromClassList("csm-hidden");
             else _dashAlertStrip.AddToClassList("csm-hidden");
+
+            // Manager Action Briefing
+            RefreshManagerChecklist(session, org, myTeam, starterCount, pendingInvites);
 
             // Starting Five Strip
             _dashStartersHost.Clear();
@@ -694,6 +730,83 @@ namespace CSManager.Presentation.UI
             card.Add(head);
             card.Add(body);
             return card;
+        }
+
+        private void RefreshManagerChecklist(
+            CampaignSession session,
+            Organization org,
+            Team myTeam,
+            int starterCount,
+            int pendingInvites)
+        {
+            if (_dashChecklistHost == null) return;
+            _dashChecklistHost.Clear();
+
+            string todayIso = session.CurrentDate.ToIsoString();
+            TournamentFixture nextFix = TournamentCoordinator.FindNextPlayerFixture(session.State);
+            bool matchToday = nextFix != null && myTeam != null && string.Compare(nextFix.ScheduledDateIso, todayIso, StringComparison.Ordinal) <= 0;
+
+            var row = new VisualElement();
+            row.AddToClassList("csm-row");
+            row.AddToClassList("csm-space-between");
+
+            var left = new VisualElement();
+            left.AddToClassList("csm-row");
+
+            var tag = new Label(Loc.Get("dash.checklist_title"));
+            tag.AddToClassList("csm-badge");
+            tag.AddToClassList(matchToday ? "csm-badge--accent" : "csm-badge--ct");
+            UiFonts.ApplyMono(tag, bold: true);
+
+            string statusText;
+            string btnText = Loc.Get("dash.go");
+            Action action;
+
+            if (matchToday)
+            {
+                Team opp = session.State.Teams.Find(t => t.Id == (nextFix.TeamAId == myTeam.Id ? nextFix.TeamBId : nextFix.TeamAId));
+                statusText = Loc.Format("dash.act_match_today", opp?.Tag ?? "?");
+                btnText = Loc.Get("dash.play_match");
+                action = () => _onRequestPlayFixture?.Invoke(nextFix);
+            }
+            else if (pendingInvites > 0)
+            {
+                statusText = Loc.Format("dash.act_invites", pendingInvites);
+                btnText = Loc.Get("dash.view_invites");
+                action = () => _switchView?.Invoke("Competitions");
+            }
+            else if (starterCount < 5)
+            {
+                statusText = Loc.Format("dash.act_roster", starterCount);
+                action = () => _switchView?.Invoke("Squad");
+            }
+            else if (org.Sponsors == null || org.Sponsors.Count == 0)
+            {
+                statusText = Loc.Get("dash.act_sponsor");
+                action = () => _switchView?.Invoke("Finance");
+            }
+            else
+            {
+                statusText = Loc.Get("dash.act_advance");
+                btnText = Loc.Get("top.ff_event");
+                action = () => _onFastForwardEvent?.Invoke();
+            }
+
+            var msgLbl = new Label(statusText);
+            msgLbl.AddToClassList("csm-label-bold");
+
+            left.Add(tag);
+            left.Add(msgLbl);
+
+            var goBtn = new Button(action) { text = btnText };
+            goBtn.AddToClassList("csm-button");
+            goBtn.AddToClassList("csm-button--sm");
+            goBtn.AddToClassList(matchToday ? "csm-button--primary" : "csm-button--ct");
+            goBtn.style.marginRight = 0;
+
+            row.Add(left);
+            row.Add(goBtn);
+            _dashChecklistHost.Add(row);
         }
 
         private void OnJumpToDateClicked()

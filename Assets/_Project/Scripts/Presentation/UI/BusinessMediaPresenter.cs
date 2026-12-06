@@ -138,6 +138,12 @@ namespace CSManager.Presentation.UI
             RefreshAll();
         }
 
+        public void RefreshView(string viewKey)
+        {
+            if (viewKey == "Finance") RefreshFinance();
+            else if (viewKey == "Social") RefreshSocial();
+        }
+
         public void RefreshAll()
         {
             RefreshFinance();
