@@ -34,6 +34,7 @@ namespace CSManager.Presentation.UI
         private string _selectedTransferPlayerId;
 
         // Transfers
+        private TextField _inputTransferSearch;
         private ScrollView _transfersMarketScroll;
         private Label _transferTargetSummary;
         private TextField _inputOfferFee;
@@ -79,6 +80,8 @@ namespace CSManager.Presentation.UI
         public void Bind(VisualElement root)
         {
             // Transfers
+            _inputTransferSearch = root.Q<TextField>("InputTransferSearch");
+            _inputTransferSearch?.RegisterValueChangedCallback(_ => RefreshTransfers());
             _transfersMarketScroll = root.Q<ScrollView>("TransfersMarketScroll");
             _transferTargetSummary = root.Q<Label>("TransferTargetSummary");
             _inputOfferFee = root.Q<TextField>("InputOfferFee");
@@ -188,6 +191,8 @@ namespace CSManager.Presentation.UI
 
             _transfersMarketScroll.Clear();
             string playerOrgId = session.State.PlayerOrgId;
+            string searchQuery = _inputTransferSearch != null ? _inputTransferSearch.value?.Trim() : string.Empty;
+            bool hasQuery = !string.IsNullOrEmpty(searchQuery);
             var candidates = new List<Player>();
 
             for (int i = 0; i < session.State.Players.Count; i++)
@@ -198,6 +203,15 @@ namespace CSManager.Presentation.UI
                 if (_transferFilter == TransferFilterMode.FreeAgents && p.Status != RosterStatus.FreeAgent) continue;
                 if (_transferFilter == TransferFilterMode.TransferListed && !p.IsTransferListed) continue;
                 if (_transferFilter == TransferFilterMode.MyRoster && !string.Equals(p.OrganizationId, playerOrgId, StringComparison.Ordinal)) continue;
+
+                if (hasQuery)
+                {
+                    bool match =
+                        (!string.IsNullOrEmpty(p.Nickname) && p.Nickname.IndexOf(searchQuery, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                        (!string.IsNullOrEmpty(p.FullName) && p.FullName.IndexOf(searchQuery, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                        (!string.IsNullOrEmpty(p.InspiredBy) && p.InspiredBy.IndexOf(searchQuery, StringComparison.OrdinalIgnoreCase) >= 0);
+                    if (!match) continue;
+                }
 
                 candidates.Add(p);
             }

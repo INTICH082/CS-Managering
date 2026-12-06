@@ -403,6 +403,19 @@ namespace CSManager.Simulation.Finance
 
             org.FinancialReports.Insert(0, report);
             if (org.FinancialReports.Count > 36) org.FinancialReports.RemoveRange(36, org.FinancialReports.Count - 36);
+
+            if (org.Balance < 0)
+            {
+                state.NewsFeed.Insert(0, new NewsItem
+                {
+                    Id = $"news_fin_warn_{currentDate.Year}_{currentDate.Month}",
+                    DateIso = currentDate.ToIsoString(),
+                    Category = NewsCategory.Organization,
+                    Headline = $"Financial Alert: {org.Name} in Debt (${org.Balance:N0})",
+                    Body = "Monthly payroll and facility upkeep exceeded reserves. Consider signing sponsors, taking a loan, or selling players.",
+                    RelatedOrgId = org.Id
+                });
+            }
         }
 
         private static Team CreateAcademyTeam(WorldState state, Organization org, GameDate currentDate, IRandom rng)

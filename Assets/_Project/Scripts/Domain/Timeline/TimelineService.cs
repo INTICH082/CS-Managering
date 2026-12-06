@@ -68,7 +68,17 @@ namespace CSManager.Domain.Timeline
                     "era_2025_vrs",
                     "2025 — Modern VRS Era (MR12)",
                     new GameDate(2025, 1, 1),
-                    "Full ~300-team global circuit governed by Valve Regional Standings (VRS) alongside HLTV ranking.")
+                    "Full ~300-team global circuit governed by Valve Regional Standings (VRS) alongside HLTV ranking."),
+                new EraPreset(
+                    "era_2026_circuit",
+                    "2026 — Global CS2 VRS Season (MR12)",
+                    new GameDate(2026, 1, 1),
+                    "Peak 300-team international VRS circuit with updated Active Duty pool and endless future seasons."),
+                new EraPreset(
+                    "era_2026_end",
+                    "2026 (Dec) — Endless Sandbox Era",
+                    new GameDate(2026, 12, 1),
+                    "Start at the close of 2026 and play endlessly into 2027+ with continuous academies, transfers & Majors.")
             };
         }
 
@@ -193,6 +203,54 @@ namespace CSManager.Domain.Timeline
                         EraName = "Modern VRS Era",
                         HasVrsRanking = true,
                         EconomyScaleMultiplier = 1.0f,
+                        TargetWorldTeamCount = 300
+                    }),
+
+                new TimelineMilestone(
+                    "ms_2025_train_returns",
+                    new GameDate(2025, 1, 6),
+                    "CS2 Season 2 Map Pool: Train Returns",
+                    "Train returns to the Active Duty map pool replacing Vertigo.",
+                    new EraRulesetPatch
+                    {
+                        RemoveMaps = new List<string> { "de_vertigo" },
+                        AddMaps = new List<string> { "de_train" }
+                    }),
+
+                new TimelineMilestone(
+                    "ms_2025_overpass_returns",
+                    new GameDate(2025, 7, 16),
+                    "CS2 Season 3 Map Pool: Overpass Returns",
+                    "Overpass returns to the Active Duty pool replacing Anubis.",
+                    new EraRulesetPatch
+                    {
+                        RemoveMaps = new List<string> { "de_anubis" },
+                        AddMaps = new List<string> { "de_overpass" }
+                    }),
+
+                new TimelineMilestone(
+                    "ms_2026_global_circuit",
+                    new GameDate(2026, 1, 19),
+                    "2026 CS2 Global VRS Circuit",
+                    "Anubis returns replacing Train; international prize pools and VRS circuit expand for 2026.",
+                    new EraRulesetPatch
+                    {
+                        EraName = "2026 CS2 Global Circuit",
+                        RemoveMaps = new List<string> { "de_train" },
+                        AddMaps = new List<string> { "de_anubis" },
+                        EconomyScaleMultiplier = 1.05f,
+                        TargetWorldTeamCount = 300
+                    }),
+
+                new TimelineMilestone(
+                    "ms_2026_endless_era",
+                    new GameDate(2026, 12, 31),
+                    "Endless Pro Circuit (2027+)",
+                    "Historical timeline concludes; Majors, VRS rankings, academy generations, transfers, and rivalries continue endlessly.",
+                    new EraRulesetPatch
+                    {
+                        EraName = "Endless Pro Era (2027+)",
+                        EconomyScaleMultiplier = 1.10f,
                         TargetWorldTeamCount = 300
                     })
             };

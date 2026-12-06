@@ -313,6 +313,7 @@
                         </ui:VisualElement>
                         <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
                             <ui:VisualElement class="csm-panel" style="width: 55%; margin-right: 14px;">
+                                <ui:TextField name="InputTransferSearch" label="Поиск игрока" value="" class="csm-input" />
                                 <ui:ScrollView name="TransfersMarketScroll" style="flex-grow: 1;" />
                             </ui:VisualElement>
                             <ui:VisualElement class="csm-panel" style="width: 45%;">
@@ -472,14 +473,6 @@
                             <ui:Button name="BtnSaveCustomSlot" text="Сохранить в слот" class="csm-button csm-button--primary" />
                         </ui:VisualElement>
                         <ui:ScrollView name="CampaignSavesScroll" class="csm-panel" style="flex-grow: 1;" />
-                    </ui:VisualElement>
-
-                    <!-- View: Roadmap Module Info -->
-                    <ui:VisualElement name="ViewModulePreview" class="csm-grow csm-hidden">
-                        <ui:Label name="ModulePreviewTitle" text="MODULE" class="csm-title-xl" />
-                        <ui:VisualElement class="csm-panel">
-                            <ui:Label name="ModulePreviewBody" text="" style="white-space: normal;" />
-                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

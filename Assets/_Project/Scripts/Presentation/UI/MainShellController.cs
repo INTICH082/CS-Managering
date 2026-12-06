@@ -74,8 +74,6 @@ namespace CSManager.Presentation.UI
         private ScrollView _fullNewsScroll;
         private TextField _inputSaveSlotName;
         private ScrollView _campaignSavesScroll;
-        private Label _modulePreviewTitle;
-        private Label _modulePreviewBody;
 
         // Squad & Player Profile Views
         private Label _squadHeaderTitle;
@@ -249,7 +247,6 @@ namespace CSManager.Presentation.UI
             _views["Social"] = root.Q<VisualElement>("ViewSocial");
             _views["Analytics"] = root.Q<VisualElement>("ViewAnalytics");
             _views["SaveLoad"] = root.Q<VisualElement>("ViewSaveLoad");
-            _views["ModulePreview"] = root.Q<VisualElement>("ViewModulePreview");
 
             BindNav(root, "NavDashboard", "Dashboard");
             BindNav(root, "NavCalendar", "Calendar");
@@ -334,9 +331,6 @@ namespace CSManager.Presentation.UI
             root.Q<Button>("BtnSaveCustomSlot").clicked += OnSaveCustomSlotClicked;
             _campaignSavesScroll = root.Q<ScrollView>("CampaignSavesScroll");
 
-            _modulePreviewTitle = root.Q<Label>("ModulePreviewTitle");
-            _modulePreviewBody = root.Q<Label>("ModulePreviewBody");
-
             _squadHeaderTitle = root.Q<Label>("SquadHeaderTitle");
             _squadSummaryLabel = root.Q<Label>("SquadSummaryLabel");
             _btnSquadShowMyTeam = root.Q<Button>("BtnSquadShowMyTeam");
@@ -399,18 +393,6 @@ namespace CSManager.Presentation.UI
             Button btn = root.Q<Button>(buttonName);
             _navButtons[viewKey] = btn;
             btn.clicked += () => SwitchView(viewKey);
-        }
-
-        private void BindUpcomingNav(VisualElement root, string buttonName, string moduleTitle, string description)
-        {
-            Button btn = root.Q<Button>(buttonName);
-            _navButtons[buttonName] = btn;
-            btn.clicked += () =>
-            {
-                _modulePreviewTitle.text = moduleTitle.ToUpperInvariant();
-                _modulePreviewBody.text = description;
-                SwitchView("ModulePreview", buttonName);
-            };
         }
 
         private void SetupMainMenuControls()
@@ -726,12 +708,17 @@ namespace CSManager.Presentation.UI
             _topDateLabel.text = $"{session.CurrentDate} ({session.CurrentDate.DayOfWeek.ToString().Substring(0, 3)})";
             _topRulesetBadge.text = $"MR{rules.RoundsPerHalf} | {(rules.IsCs2Engine ? "CS2" : "CS:GO")} | {(rules.HasVrsRanking ? "VRS+HLTV" : "HLTV")}";
 
+            Team myTeam = session.GetPlayerMainTeam();
+            int starterCount = myTeam != null ? myTeam.StarterSlots.Count : 0;
+            int pendingInvites = session.State.PendingInvites.FindAll(i => !i.IsAccepted && !i.IsDeclined).Count;
+            string balanceWarning = playerOrg != null && playerOrg.Balance < 0 ? "  |  ВНИМАНИЕ: ОТРИЦАТЕЛЬНЫЙ БАЛАНС!" : "";
+            string rosterWarning = starterCount < 5 ? $"  |  В ОСНОВЕ {starterCount}/5 ИГРОКОВ!" : "";
+
             _dashEraSummary.text =
                 $"Эпоха: {rules.EraName}\n" +
                 $"Формат матчей: MR{rules.RoundsPerHalf} (победа на {rules.RoundsToWinRegulation}, OT MR{rules.OvertimeRoundsPerHalf})\n" +
-                $"Major-система: {(rules.HasMajorSystem ? "Активна" : "Ещё не введена")}\n" +
-                $"Рейтинг VRS: {(rules.HasVrsRanking ? "Активен" : "Ожидается в 2025")}\n" +
-                $"Активных команд в мире: {session.State.Teams.Count}";
+                $"Major-система: {(rules.HasMajorSystem ? "Активна" : "Ещё не введена")}  |  VRS: {(rules.HasVrsRanking ? "Активен" : "Ожидается в 2025")}\n" +
+                $"Команд в мире: {session.State.Teams.Count}  |  Турнирных инвайтов: {pendingInvites}{balanceWarning}{rosterWarning}";
             _dashMapPool.text = string.Join("  •  ", rules.ActiveMapPool);
 
             // Upcoming events
@@ -1060,6 +1047,43 @@ namespace CSManager.Presentation.UI
                 });
                 card.Add(roleDropdown);
             }
+            else if (isPlayerTeam && slot == null)
+            {
+                string capturedSubId = p.Id;
+                string capturedTeamId = p.TeamId;
+                var promoteBtn = new Button(() =>
+                {
+                    Team myTeam = session.GetPlayerMainTeam();
+                    if (myTeam == null) return;
+
+                    // Swap with the lowest-rated starter if 5 starters already exist
+                    string swapTargetId = null;
+                    if (myTeam.StarterSlots.Count >= 5)
+                    {
+                        float lowest = float.MaxValue;
+                        for (int i = 0; i < myTeam.StarterSlots.Count; i++)
+                        {
+                            Player st = session.State.Players.Find(x => x.Id == myTeam.StarterSlots[i].PlayerId);
+                            float r = st != null ? st.OverallRating : 0f;
+                            if (r < lowest)
+                            {
+                                lowest = r;
+                                swapTargetId = myTeam.StarterSlots[i].PlayerId;
+                            }
+                        }
+                    }
+
+                    if (TeamRosterService.PromoteSubToStarter(session.State, capturedTeamId, capturedSubId, swapTargetId))
+                    {
+                        ShowToast($"{p.Nickname} переведён в стартовую пятёрку!");
+                        serviceHost.AutoSave();
+                        RefreshSquadView();
+                    }
+                }) { text = "Поставить в стартовую пятёрку" };
+                promoteBtn.AddToClassList("csm-button");
+                promoteBtn.style.marginTop = 6;
+                card.Add(promoteBtn);
+            }
 
             _squadListScroll.Add(card);
         }
@@ -1140,6 +1164,20 @@ namespace CSManager.Presentation.UI
             swLabel.style.whiteSpace = WhiteSpace.Normal;
             swLabel.style.marginTop = 8;
             _playerProfileScroll.Add(swLabel);
+
+            if (p.CareerHistory != null && p.CareerHistory.Count > 0)
+            {
+                AddSectionHeader(_playerProfileScroll, "ИСТОРИЯ КАРЬЕРЫ");
+                for (int i = p.CareerHistory.Count - 1; i >= 0; i--)
+                {
+                    CareerHistoryEntry ch = p.CareerHistory[i];
+                    string years = ch.ToYear == 0 ? $"{ch.FromYear}–н.в." : $"{ch.FromYear}–{ch.ToYear}";
+                    var chLbl = new Label($"{years}  •  {ch.TeamName} ({ch.Role})  |  Maps: {ch.MapsPlayed}  |  Avg Rating: {ch.AverageRating:F2}");
+                    chLbl.AddToClassList("csm-label-muted");
+                    chLbl.style.marginBottom = 2;
+                    _playerProfileScroll.Add(chLbl);
+                }
+            }
         }
 
         private static void AddSectionHeader(VisualElement parent, string title)

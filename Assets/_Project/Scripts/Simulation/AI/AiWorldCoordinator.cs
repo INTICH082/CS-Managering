@@ -50,12 +50,13 @@ namespace CSManager.Simulation.AI
 
             EnsureAllAiProfiles(state, rng);
 
-            // 1. Monthly economy settlement & historical world growth (1st of each month)
+            // 1. Monthly economy settlement, historical/procedural growth, and academy prospect intake
             if (currentDate.Day == 1)
             {
                 ProcessMonthlyAiFinances(state, currentDate);
                 ExpandSceneToTargetCount(state, currentDate, rng);
                 ReplenishFreeAgentPoolIfLow(state, currentDate, rng);
+                GraduateAiAcademyProspects(state, currentDate, rng);
             }
 
             // 2. Weekly background LOD Tier 2 competition matches (every Saturday)
@@ -250,20 +251,23 @@ namespace CSManager.Simulation.AI
                     freeAgentListBuilt = true;
                 }
 
-                while (team.StarterSlots.Count < 5)
+                for (int attempt = 0; attempt < 10 && team.StarterSlots.Count < 5; attempt++)
                 {
                     PlayerRole missingRole = PickMissingRole(team);
                     Player bestCandidate = FindBestFreeAgentForRole(freeAgents, missingRole, org.Region, org.AiProfile);
 
+                    bool filled = false;
                     if (bestCandidate != null)
                     {
                         freeAgents.Remove(bestCandidate);
                         double salary = TransferService.EstimateExpectedSalary(bestCandidate, org, state);
-                        TransferService.SignFreeAgent(state, org.Id, team.Id, bestCandidate.Id, missingRole, salary, 2, currentDate, rng);
+                        TransferActionResult res = TransferService.SignFreeAgent(state, org.Id, team.Id, bestCandidate.Id, missingRole, salary, 2, currentDate, rng);
+                        filled = res.Success;
                     }
-                    else
+
+                    if (!filled)
                     {
-                        // Emergency academy/local call-up
+                        // Emergency academy/local call-up (always succeeds without upfront balance block)
                         float skill = rng.Range(46f, 62f);
                         Player callup = PlayerFactory.CreateProceduralPlayer(
                             $"ply_ai_{Guid.NewGuid().ToString("N").Substring(0, 8)}",
@@ -275,9 +279,10 @@ namespace CSManager.Simulation.AI
                             rng,
                             missingRole,
                             rng.Range(17, 22));
+                        PlayerFactory.AssignContract(callup, org.Id, team.Id, RosterStatus.Starter, currentDate, state.ActiveRuleset, rng);
+                        team.RosterPlayerIds.Add(callup.Id);
+                        team.StarterSlots.Add(new TeamRoleSlot { PlayerId = callup.Id, AssignedRole = missingRole });
                         state.Players.Add(callup);
-                        double salary = TransferService.EstimateExpectedSalary(callup, org, state);
-                        TransferService.SignFreeAgent(state, org.Id, team.Id, callup.Id, missingRole, salary, 2, currentDate, rng);
                     }
                 }
             }
@@ -521,6 +526,59 @@ namespace CSManager.Simulation.AI
 
                 SeedNewTeamRoster(state, team, currentDate, rng);
             }
+
+            // Spawn new procedural regional organizations as esports grows toward TargetWorldTeamCount
+            int monthlyExpansionCap = 25;
+            int added = 0;
+            var regions = (EsportsRegion[])Enum.GetValues(typeof(EsportsRegion));
+            while (state.Teams.Count < target && added < monthlyExpansionCap)
+            {
+                added++;
+                EsportsRegion region = regions[rng.NextInt(regions.Length)];
+                TeamTier tier = rng.Chance(0.20) ? TeamTier.Tier2 : (rng.Chance(0.65) ? TeamTier.Tier3 : TeamTier.Amateur);
+                int rep = tier == TeamTier.Tier2 ? rng.Range(420, 620) : (tier == TeamTier.Tier3 ? rng.Range(220, 400) : rng.Range(90, 220));
+                int seq = state.Teams.Count + 1;
+                string suffix = Guid.NewGuid().ToString("N").Substring(0, 4).ToUpperInvariant();
+                string orgId = $"org_exp_{seq:D4}_{suffix}";
+                string teamId = $"team_exp_{seq:D4}_{suffix}";
+                string name = $"{region} Rising #{seq}";
+                string tag = $"R{seq % 1000}";
+
+                var org = new Organization
+                {
+                    Id = orgId,
+                    Name = name,
+                    Tag = tag,
+                    InspiredBy = "Procedural Expansion Club",
+                    Region = region,
+                    CountryCode = region.ToString().Substring(0, 2).ToUpperInvariant(),
+                    FoundedDateIso = currentDate.ToIsoString(),
+                    LogoPresetId = "logo_generic",
+                    Colors = new BrandColors("#64748B", "#0F172A", "#F8FAFC"),
+                    Balance = Math.Round(rng.Range(35_000, 350_000) * state.ActiveRuleset.EconomyScaleMultiplier, 0),
+                    Reputation = rep,
+                    FanBase = rep * 30
+                };
+                org.AiProfile = AiProfileFactory.CreateForOrganization(org, rng);
+
+                var team = new Team
+                {
+                    Id = teamId,
+                    OrganizationId = orgId,
+                    Name = name,
+                    Tag = tag,
+                    InspiredBy = "Procedural Expansion Club",
+                    Region = region,
+                    Tier = tier,
+                    HltvPoints = rep * 0.35,
+                    VrsPoints = state.ActiveRuleset.HasVrsRanking ? rep * 0.55 : 0.0
+                };
+
+                org.TeamIds.Add(teamId);
+                state.Organizations.Add(org);
+                state.Teams.Add(team);
+                SeedNewTeamRoster(state, team, currentDate, rng);
+            }
         }
 
         private static void SeedNewTeamRoster(WorldState state, Team team, GameDate currentDate, IRandom rng)
@@ -573,6 +631,30 @@ namespace CSManager.Simulation.AI
                     role,
                     rng.Range(16, 21));
                 state.Players.Add(p);
+            }
+        }
+
+        private static void GraduateAiAcademyProspects(WorldState state, GameDate currentDate, IRandom rng)
+        {
+            // Periodically graduate 4 high-potential youth academy prospects into the global market
+            var regions = (EsportsRegion[])Enum.GetValues(typeof(EsportsRegion));
+            for (int i = 0; i < 4; i++)
+            {
+                PlayerRole role = CoreFiveRoles[rng.NextInt(CoreFiveRoles.Length)];
+                EsportsRegion region = regions[rng.NextInt(regions.Length)];
+                float skill = rng.Range(54f, 68f);
+                float potential = PlayerFactory.ClampStat(skill + rng.Range(18f, 34f));
+                Player graduate = PlayerFactory.CreateProceduralPlayer(
+                    $"ply_grad_{currentDate.Year}_{Guid.NewGuid().ToString("N").Substring(0, 7)}",
+                    region,
+                    skill,
+                    potential,
+                    currentDate,
+                    state.ActiveRuleset,
+                    rng,
+                    role,
+                    rng.Range(16, 19));
+                state.Players.Add(graduate);
             }
         }
 

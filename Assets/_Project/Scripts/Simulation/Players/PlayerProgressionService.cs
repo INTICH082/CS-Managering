@@ -63,6 +63,15 @@ namespace CSManager.Simulation.Players
             {
                 SpawnYouthRegen(state, currentDate, rng);
             }
+
+            // On annual rollover, prune non-legend retired players so endless multi-decade saves stay compact
+            if (isYearRollover && state.Players.Count > 2200)
+            {
+                state.Players.RemoveAll(p =>
+                    p.Status == RosterStatus.Retired &&
+                    p.Popularity < 600 &&
+                    string.Equals(p.InspiredBy, "Procedural Talent", StringComparison.Ordinal));
+            }
         }
 
         private static void ApplyWeeklyAttributeProgression(Player p, int age, IRandom rng)

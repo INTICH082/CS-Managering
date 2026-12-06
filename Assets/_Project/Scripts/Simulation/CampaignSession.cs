@@ -250,6 +250,11 @@ namespace CSManager.Simulation
             TournamentCoordinator.ProcessDay(_state, date, _calendar, _rng);
             FinanceService.ProcessDay(_state, date, _rng);
 
+            if (date.Day == 1)
+            {
+                TrimHistoryCollections();
+            }
+
             // Record major scheduled events in the news feed when they arrive
             for (int i = 0; i < dayEvents.Count; i++)
             {
@@ -270,6 +275,26 @@ namespace CSManager.Simulation
             }
 
             return firedMilestones.Count > 0;
+        }
+
+        private void TrimHistoryCollections()
+        {
+            if (_state.NewsFeed.Count > 150)
+            {
+                _state.NewsFeed.RemoveRange(150, _state.NewsFeed.Count - 150);
+            }
+            if (_state.CompletedTournaments.Count > 200)
+            {
+                _state.CompletedTournaments.RemoveRange(200, _state.CompletedTournaments.Count - 200);
+            }
+            for (int i = 0; i < _state.Organizations.Count; i++)
+            {
+                var mem = _state.Organizations[i].AiProfile?.Memory;
+                if (mem != null && mem.Count > 20)
+                {
+                    mem.RemoveRange(0, mem.Count - 20);
+                }
+            }
         }
 
         private void SyncRuntimeToState()

@@ -58,6 +58,20 @@ namespace CSManager.Simulation.Training
                 orgLookup[state.Organizations[i].Id] = state.Organizations[i];
             }
 
+            // Pre-index players by TeamId once per day (O(N) instead of O(Teams * Players))
+            var playersByTeam = new Dictionary<string, List<Player>>(state.Teams.Count, StringComparer.Ordinal);
+            for (int i = 0; i < state.Players.Count; i++)
+            {
+                Player p = state.Players[i];
+                if (string.IsNullOrEmpty(p.TeamId) || p.Status == RosterStatus.Retired) continue;
+                if (!playersByTeam.TryGetValue(p.TeamId, out List<Player> list))
+                {
+                    list = new List<Player>(6);
+                    playersByTeam[p.TeamId] = list;
+                }
+                list.Add(p);
+            }
+
             // Expire finished bootcamps and charge active ones
             for (int i = 0; i < state.Organizations.Count; i++)
             {
@@ -98,7 +112,7 @@ namespace CSManager.Simulation.Training
                 float intensityGain = IntensityGainMultiplier(slot.Intensity);
                 float intensityFatigue = IntensityFatigueCost(slot.Intensity) * mods.FatigueReductionMultiplier * (bootcamp ? 1.25f : 1.0f);
 
-                List<Player> players = TeamRosterService.GetTeamPlayers(state, team.Id);
+                if (!playersByTeam.TryGetValue(team.Id, out List<Player> players)) continue;
                 for (int pIdx = 0; pIdx < players.Count; pIdx++)
                 {
                     Player p = players[pIdx];
