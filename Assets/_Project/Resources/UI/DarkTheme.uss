@@ -223,3 +223,37 @@
     -unity-font-style: bold;
     color: var(--color-text-secondary);
 }
+
+.csm-stat-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.csm-stat-label {
+    width: 135px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+}
+
+.csm-stat-bar-bg {
+    flex-grow: 1;
+    height: 8px;
+    background-color: #0D1117;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-right: 8px;
+}
+
+.csm-stat-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background-color: var(--color-accent-primary);
+}
+
+.csm-stat-value {
+    width: 30px;
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+}

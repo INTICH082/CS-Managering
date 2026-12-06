@@ -15,13 +15,14 @@
 - [x] UI Toolkit оболочка (`MainShell.uxml`, `DarkTheme.uss`, `MainShellController`, `GameEntryPoint`) с авто-запуском в Play Mode.
 - [x] Интеграционные тесты (`CampaignAndSaveIntegrationTests`) и проверка компиляции всех Unity-скриптов (0 ошибок, 0 предупреждений).
 
-## Этап 2 — Players, Teams & Historical World Database (Следующий)
-- [ ] Модели `Player` (13+8 статов, 6 ролей, контракт, возраст, потенциал), `Team`, `Organization` (с полем `InspiredBy`).
-- [ ] Система развития, тренировочного прогресса, усталости, морали и индивидуального старения.
-- [ ] Генератор стартовых снэпшотов мира под каждую эпоху (от ~50–80 команд в 2012 до ~300 в 2020+) + пул будущих исторических талантов и регенов.
-- [ ] Экраны `Squad` и карточка `Player Profile`.
+## Этап 2 — Players, Teams & Historical World Database (Завершён)
+- [x] Модели `Player` (`13` игровых + `8` психологических статов, `6` ролей с мульти-владением, контракты, рыночная стоимость, возраст от `BirthDateIso`, потенциал, форма, усталость, мораль, `InspiredBy`, `LongevityFactor`, `DebutYear`).
+- [x] [`HistoricalPlayerCatalog`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/Players/HistoricalPlayerCatalog.cs) + [`PlayerFactory`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Players/PlayerFactory.cs) + [`PlayerWorldSeeder`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Players/PlayerWorldSeeder.cs): полные 5-игроковые составы для всех 60..300 команд, свободные агенты и появление исторических талантов по их `DebutYear`.
+- [x] [`PlayerProgressionService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Players/PlayerProgressionService.cs): ежедневное восстановление усталости/формы, еженедельный рост молодёжи, индивидуальное старение с учётом роли и `LongevityFactor`, пенсия и регены.
+- [x] [`TeamRosterService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Players/TeamRosterService.cs) и миграция сохранений `v1 -> v2` ([`WorldStateV1ToV2Migration`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Persistence/WorldStateMigrations.cs)).
+- [x] Экраны **Squad & Player Profile**, браузер свободных агентов и инспекция любого состава из рейтинга команд в UI Toolkit.
 
-## Этап 3 — Match Engine (Ядро симуляции матчей)
+## Этап 3 — Match Engine (Ядро симуляции матчей — Следующий)
 - [ ] Граф карты и базовые схемы карт разных эпох.
 - [ ] Пораундовый симулятор с поддержкой MR15 и MR12, экономики, гранат, дуэлей, клатчей и овертаймов.
 - [ ] Единый `MatchSimulationResult` + режим `Instant` + генератор `Live Text Commentary`.

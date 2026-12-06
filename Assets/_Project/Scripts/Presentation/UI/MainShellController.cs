@@ -6,9 +6,11 @@ using CSManager.Core.Persistence;
 using CSManager.Core.Time;
 using CSManager.Domain.Common;
 using CSManager.Domain.Organization;
+using CSManager.Domain.Players;
 using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
 using CSManager.Simulation;
+using CSManager.Simulation.Players;
 using CSManager.UnityAdapters;
 
 namespace CSManager.Presentation.UI
@@ -74,6 +76,17 @@ namespace CSManager.Presentation.UI
         private ScrollView _campaignSavesScroll;
         private Label _modulePreviewTitle;
         private Label _modulePreviewBody;
+
+        // Squad & Player Profile Views
+        private Label _squadHeaderTitle;
+        private Label _squadSummaryLabel;
+        private Button _btnSquadShowMyTeam;
+        private Button _btnSquadShowFreeAgents;
+        private ScrollView _squadListScroll;
+        private ScrollView _playerProfileScroll;
+        private string _inspectedTeamId;
+        private bool _showingFreeAgents;
+        private string _selectedPlayerId;
 
         // Menu Selection State
         private IReadOnlyList<EraPreset> _eraPresets;
@@ -191,6 +204,7 @@ namespace CSManager.Presentation.UI
             _views["Organization"] = root.Q<VisualElement>("ViewOrganization");
             _views["Competitions"] = root.Q<VisualElement>("ViewCompetitions");
             _views["News"] = root.Q<VisualElement>("ViewNews");
+            _views["Squad"] = root.Q<VisualElement>("ViewSquad");
             _views["SaveLoad"] = root.Q<VisualElement>("ViewSaveLoad");
             _views["ModulePreview"] = root.Q<VisualElement>("ViewModulePreview");
 
@@ -199,9 +213,9 @@ namespace CSManager.Presentation.UI
             BindNav(root, "NavOrganization", "Organization");
             BindNav(root, "NavCompetitions", "Competitions");
             BindNav(root, "NavNews", "News");
+            BindNav(root, "NavSquad", "Squad");
             BindNav(root, "NavSaveLoad", "SaveLoad");
 
-            BindUpcomingNav(root, "NavSquad", "Squad & Player Profiles", "Этап 2: 13 игровых + 8 психологических статов, 6 ролей, развитие, старение, усталость и мораль.");
             BindUpcomingNav(root, "NavTransfers", "Transfer Market & Scouting", "Этап 4: покупка/продажа/аренда, выкупы, переговоры с агентами, скаутинг с туманом войны.");
             BindUpcomingNav(root, "NavTraining", "Training Planner", "Этап 4: календарное расписание тренировок (10 типов), буткемпы и восстановление.");
             BindUpcomingNav(root, "NavTactics", "Tactical Editor", "Этапы 4 и 8: выходы на точки, ротации, ретейки и правила экономики (Pistol/Force/Eco/Save).");
@@ -232,6 +246,25 @@ namespace CSManager.Presentation.UI
 
             _modulePreviewTitle = root.Q<Label>("ModulePreviewTitle");
             _modulePreviewBody = root.Q<Label>("ModulePreviewBody");
+
+            _squadHeaderTitle = root.Q<Label>("SquadHeaderTitle");
+            _squadSummaryLabel = root.Q<Label>("SquadSummaryLabel");
+            _btnSquadShowMyTeam = root.Q<Button>("BtnSquadShowMyTeam");
+            _btnSquadShowFreeAgents = root.Q<Button>("BtnSquadShowFreeAgents");
+            _squadListScroll = root.Q<ScrollView>("SquadListScroll");
+            _playerProfileScroll = root.Q<ScrollView>("PlayerProfileScroll");
+
+            _btnSquadShowMyTeam.clicked += () =>
+            {
+                _showingFreeAgents = false;
+                _inspectedTeamId = null;
+                RefreshSquadView();
+            };
+            _btnSquadShowFreeAgents.clicked += () =>
+            {
+                _showingFreeAgents = true;
+                RefreshSquadView();
+            };
         }
 
         private void BindNav(VisualElement root, string buttonName, string viewKey)
@@ -652,8 +685,20 @@ namespace CSManager.Presentation.UI
             for (int i = 0; i < displayLimit; i++)
             {
                 Team t = sortedTeams[i];
-                var row = new VisualElement();
+                string capturedTeamId = t.Id;
+                var row = new Button(() =>
+                {
+                    _showingFreeAgents = false;
+                    _inspectedTeamId = capturedTeamId;
+                    SwitchView("Squad");
+                    RefreshSquadView();
+                });
                 row.AddToClassList("csm-table-row");
+                row.style.backgroundColor = Color.clear;
+                row.style.borderBottomWidth = 1;
+                row.style.borderTopWidth = 0;
+                row.style.borderLeftWidth = 0;
+                row.style.borderRightWidth = 0;
                 row.Add(new Label($"#{i + 1}") { style = { width = 45 } });
                 row.Add(new Label($"{t.Name} [{t.Tag}]") { style = { width = 220 } });
                 row.Add(new Label(t.InspiredBy) { style = { width = 220, color = new StyleColor(new Color(0.61f, 0.65f, 0.71f)) } });
@@ -663,6 +708,7 @@ namespace CSManager.Presentation.UI
                 _rankingsScroll.Add(row);
             }
 
+            RefreshSquadView();
             RefreshSaveLists();
         }
 
@@ -776,6 +822,257 @@ namespace CSManager.Presentation.UI
                 _toastBanner.text = message;
                 _toastBanner.RemoveFromClassList("csm-hidden");
             }
+        }
+
+        private void RefreshSquadView()
+        {
+            CampaignSession session = serviceHost.ActiveSession;
+            if (session == null || _squadListScroll == null) return;
+
+            _squadListScroll.Clear();
+            Organization playerOrg = session.GetPlayerOrganization();
+            string myTeamId = playerOrg != null && playerOrg.TeamIds.Count > 0 ? playerOrg.TeamIds[0] : null;
+
+            if (_showingFreeAgents)
+            {
+                _btnSquadShowFreeAgents.AddToClassList("csm-button--primary");
+                _btnSquadShowMyTeam.RemoveFromClassList("csm-button--primary");
+                _squadHeaderTitle.text = "СВОБОДНЫЕ АГЕНТЫ И МОЛОДЫЕ ТАЛАНТЫ";
+
+                List<Player> freeAgents = TeamRosterService.GetFreeAgents(session.State, 60);
+                _squadSummaryLabel.text = $"Свободных агентов показано: {freeAgents.Count} (топ по рейтингу)";
+
+                for (int i = 0; i < freeAgents.Count; i++)
+                {
+                    AddPlayerCard(freeAgents[i], null, isPlayerTeam: false);
+                }
+
+                if (freeAgents.Count > 0 && (string.IsNullOrEmpty(_selectedPlayerId) || !freeAgents.Exists(p => p.Id == _selectedPlayerId)))
+                {
+                    _selectedPlayerId = freeAgents[0].Id;
+                }
+                RefreshPlayerProfile();
+                return;
+            }
+
+            _btnSquadShowMyTeam.AddToClassList("csm-button--primary");
+            _btnSquadShowFreeAgents.RemoveFromClassList("csm-button--primary");
+
+            string targetTeamId = string.IsNullOrEmpty(_inspectedTeamId) ? myTeamId : _inspectedTeamId;
+            Team targetTeam = session.State.Teams.Find(t => string.Equals(t.Id, targetTeamId, StringComparison.Ordinal));
+            if (targetTeam == null) return;
+
+            bool isOwnTeam = string.Equals(targetTeam.Id, myTeamId, StringComparison.Ordinal);
+            _squadHeaderTitle.text = isOwnTeam ? "МОЙ СОСТАВ И ПРОФИЛИ" : $"СОСТАВ: {targetTeam.Name.ToUpperInvariant()} [{targetTeam.Tag}]";
+
+            TeamEvaluationSummary eval = TeamRosterService.EvaluateTeam(session.State, targetTeam);
+            _squadSummaryLabel.text =
+                $"Effective Rating: {eval.EffectiveRating:F1}  |  Avg: {eval.AverageStarterRating:F1}  |  " +
+                $"Synergy: {targetTeam.TeamSynergy:F0}%  |  IGL: {(eval.HasIgl ? "Yes" : "MISSING")}  |  AWP: {(eval.HasAwper ? "Yes" : "MISSING")}";
+
+            List<Player> players = TeamRosterService.GetTeamPlayers(session.State, targetTeam.Id);
+            for (int i = 0; i < players.Count; i++)
+            {
+                Player p = players[i];
+                TeamRoleSlot slot = targetTeam.StarterSlots.Find(s => string.Equals(s.PlayerId, p.Id, StringComparison.Ordinal));
+                AddPlayerCard(p, slot, isOwnTeam);
+            }
+
+            if (players.Count > 0 && (string.IsNullOrEmpty(_selectedPlayerId) || !players.Exists(p => p.Id == _selectedPlayerId)))
+            {
+                _selectedPlayerId = players[0].Id;
+            }
+
+            RefreshPlayerProfile();
+        }
+
+        private void AddPlayerCard(Player p, TeamRoleSlot slot, bool isPlayerTeam)
+        {
+            CampaignSession session = serviceHost.ActiveSession;
+            int age = session.CurrentDate.CalculateAge(GameDate.Parse(p.BirthDateIso));
+            PlayerRole displayRole = slot != null ? slot.AssignedRole : p.PrimaryRole;
+            float roleRating = PlayerRatingCalculator.CalculateRoleRating(p.Gameplay, p.Mental, p.Roles, displayRole);
+
+            var card = new VisualElement();
+            card.AddToClassList("csm-card");
+            if (string.Equals(_selectedPlayerId, p.Id, StringComparison.Ordinal))
+            {
+                card.AddToClassList("csm-card--selected");
+            }
+
+            var topRow = new VisualElement();
+            topRow.AddToClassList("csm-row");
+            topRow.style.justifyContent = Justify.SpaceBetween;
+
+            var selectBtn = new Button(() =>
+            {
+                _selectedPlayerId = p.Id;
+                RefreshSquadView();
+            })
+            {
+                text = $"{p.Nickname} ({p.FirstName} {p.LastName}) • {p.Nationality} • {age} y/o"
+            };
+            selectBtn.style.backgroundColor = Color.clear;
+            selectBtn.style.borderLeftWidth = 0;
+            selectBtn.style.borderRightWidth = 0;
+            selectBtn.style.borderTopWidth = 0;
+            selectBtn.style.borderBottomWidth = 0;
+            selectBtn.style.unityFontStyleAndWeight = FontStyle.Bold;
+            selectBtn.style.color = new StyleColor(new Color(0.94f, 0.96f, 0.99f));
+
+            var ratingBadge = new Label($"OVR {roleRating:F0}");
+            ratingBadge.AddToClassList("csm-badge");
+            ratingBadge.AddToClassList("csm-badge--accent");
+
+            topRow.Add(selectBtn);
+            topRow.Add(ratingBadge);
+            card.Add(topRow);
+
+            var metaLabel = new Label(
+                $"Role: {displayRole}  |  Form: {p.CurrentForm:F0}  |  Fatigue: {p.Fatigue:F0}%  |  Morale: {p.Morale:F0}  |  Value: ${p.MarketValue:N0}");
+            metaLabel.AddToClassList("csm-label-muted");
+            card.Add(metaLabel);
+
+            if (isPlayerTeam && slot != null)
+            {
+                var roleNames = new List<string>(Enum.GetNames(typeof(PlayerRole)));
+                var roleDropdown = new DropdownField("Позиция в составе", roleNames, (int)slot.AssignedRole);
+                roleDropdown.AddToClassList("csm-input");
+                roleDropdown.style.marginTop = 6;
+                string capturedPlayerId = p.Id;
+                string capturedTeamId = p.TeamId;
+                roleDropdown.RegisterValueChangedCallback(evt =>
+                {
+                    if (Enum.TryParse(evt.newValue, out PlayerRole newRole))
+                    {
+                        TeamRosterService.SetStarterRole(session.State, capturedTeamId, capturedPlayerId, newRole);
+                        RefreshSquadView();
+                    }
+                });
+                card.Add(roleDropdown);
+            }
+
+            _squadListScroll.Add(card);
+        }
+
+        private void RefreshPlayerProfile()
+        {
+            CampaignSession session = serviceHost.ActiveSession;
+            if (session == null || _playerProfileScroll == null) return;
+
+            _playerProfileScroll.Clear();
+            Player p = session.State.Players.Find(x => string.Equals(x.Id, _selectedPlayerId, StringComparison.Ordinal));
+            if (p == null)
+            {
+                _playerProfileScroll.Add(new Label("Выберите игрока для просмотра профиля."));
+                return;
+            }
+
+            int age = session.CurrentDate.CalculateAge(GameDate.Parse(p.BirthDateIso));
+            var header = new Label($"{p.FullName}  [{p.Nationality}, {age} лет]");
+            header.AddToClassList("csm-title-md");
+            _playerProfileScroll.Add(header);
+
+            string contractLine = p.Status == RosterStatus.FreeAgent
+                ? "Статус: Свободный агент"
+                : $"Зарплата: ${p.Contract.MonthlySalary:N0}/мес  |  Выкуп: ${p.Contract.BuyoutClause:N0}  |  До {p.Contract.ExpiryDateIso}";
+
+            var bio = new Label(
+                $"Прототип: {p.InspiredBy}\n" +
+                $"Роли: {p.PrimaryRole} / {p.SecondaryRole}  |  Потенциал: {p.Potential:F0}  |  Цена: ${p.MarketValue:N0}\n" +
+                $"{contractLine}");
+            bio.AddToClassList("csm-label-muted");
+            bio.style.whiteSpace = WhiteSpace.Normal;
+            bio.style.marginBottom = 10;
+            _playerProfileScroll.Add(bio);
+
+            AddSectionHeader(_playerProfileScroll, "СОСТОЯНИЕ И РОЛИ");
+            AddStatBar(_playerProfileScroll, "Current Form", p.CurrentForm);
+            AddStatBar(_playerProfileScroll, "Morale", p.Morale);
+            AddStatBar(_playerProfileScroll, "Fatigue", p.Fatigue);
+
+            AddSectionHeader(_playerProfileScroll, "ВЛАДЕНИЕ РОЛЯМИ (0-100)");
+            AddStatBar(_playerProfileScroll, "IGL", p.Roles.IGL);
+            AddStatBar(_playerProfileScroll, "AWPer", p.Roles.AWPer);
+            AddStatBar(_playerProfileScroll, "Entry Fragger", p.Roles.EntryFragger);
+            AddStatBar(_playerProfileScroll, "Support", p.Roles.Support);
+            AddStatBar(_playerProfileScroll, "Lurker", p.Roles.Lurker);
+            AddStatBar(_playerProfileScroll, "Rifler", p.Roles.Rifler);
+
+            AddSectionHeader(_playerProfileScroll, "ИГРОВЫЕ ХАРАКТЕРИСТИКИ (13)");
+            AddStatBar(_playerProfileScroll, "Aim", p.Gameplay.Aim);
+            AddStatBar(_playerProfileScroll, "Reflexes", p.Gameplay.Reflexes);
+            AddStatBar(_playerProfileScroll, "Movement", p.Gameplay.Movement);
+            AddStatBar(_playerProfileScroll, "Crosshair", p.Gameplay.CrosshairPlacement);
+            AddStatBar(_playerProfileScroll, "Game Sense", p.Gameplay.GameSense);
+            AddStatBar(_playerProfileScroll, "Positioning", p.Gameplay.Positioning);
+            AddStatBar(_playerProfileScroll, "Utility Usage", p.Gameplay.UtilityUsage);
+            AddStatBar(_playerProfileScroll, "Clutch", p.Gameplay.Clutch);
+            AddStatBar(_playerProfileScroll, "Entry Fragging", p.Gameplay.EntryFragging);
+            AddStatBar(_playerProfileScroll, "Trading", p.Gameplay.Trading);
+            AddStatBar(_playerProfileScroll, "Communication", p.Gameplay.Communication);
+            AddStatBar(_playerProfileScroll, "Consistency", p.Gameplay.Consistency);
+            AddStatBar(_playerProfileScroll, "Adaptability", p.Gameplay.Adaptability);
+
+            AddSectionHeader(_playerProfileScroll, "ПСИХОЛОГИЯ (8)");
+            AddStatBar(_playerProfileScroll, "Confidence", p.Mental.Confidence);
+            AddStatBar(_playerProfileScroll, "Discipline", p.Mental.Discipline);
+            AddStatBar(_playerProfileScroll, "Leadership", p.Mental.Leadership);
+            AddStatBar(_playerProfileScroll, "Ambition", p.Mental.Ambition);
+            AddStatBar(_playerProfileScroll, "Teamwork", p.Mental.Teamwork);
+            AddStatBar(_playerProfileScroll, "Stress Resist", p.Mental.StressResistance);
+            AddStatBar(_playerProfileScroll, "Motivation", p.Mental.Motivation);
+            AddStatBar(_playerProfileScroll, "Temperament", p.Mental.Temperament);
+
+            List<string> strengths = PlayerRatingCalculator.ExtractTopStrengths(p.Gameplay);
+            List<string> weaknesses = PlayerRatingCalculator.ExtractWeaknesses(p.Gameplay);
+            var swLabel = new Label($"Сильные: {string.Join(", ", strengths)}\nСлабые: {string.Join(", ", weaknesses)}");
+            swLabel.AddToClassList("csm-card");
+            swLabel.style.whiteSpace = WhiteSpace.Normal;
+            swLabel.style.marginTop = 8;
+            _playerProfileScroll.Add(swLabel);
+        }
+
+        private static void AddSectionHeader(VisualElement parent, string title)
+        {
+            var lbl = new Label(title);
+            lbl.style.unityFontStyleAndWeight = FontStyle.Bold;
+            lbl.style.marginTop = 8;
+            lbl.style.marginBottom = 4;
+            lbl.style.color = new StyleColor(new Color(0.96f, 0.62f, 0.04f));
+            parent.Add(lbl);
+        }
+
+        private static void AddStatBar(VisualElement parent, string labelText, float value)
+        {
+            float clamped = Mathf.Clamp(value, 0f, 100f);
+            var row = new VisualElement();
+            row.AddToClassList("csm-stat-row");
+
+            var lbl = new Label(labelText);
+            lbl.AddToClassList("csm-stat-label");
+
+            var barBg = new VisualElement();
+            barBg.AddToClassList("csm-stat-bar-bg");
+
+            var barFill = new VisualElement();
+            barFill.AddToClassList("csm-stat-bar-fill");
+            barFill.style.width = Length.Percent(clamped);
+
+            Color fillColor = clamped >= 80f
+                ? new Color(0.13f, 0.77f, 0.37f)
+                : (clamped >= 62f ? new Color(0.96f, 0.62f, 0.04f) : new Color(0.42f, 0.46f, 0.52f));
+            barFill.style.backgroundColor = new StyleColor(fillColor);
+
+            barBg.Add(barFill);
+
+            var valLbl = new Label($"{clamped:F0}");
+            valLbl.AddToClassList("csm-stat-value");
+
+            row.Add(lbl);
+            row.Add(barBg);
+            row.Add(valLbl);
+            parent.Add(row);
         }
     }
 }

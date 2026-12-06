@@ -6,6 +6,7 @@ using CSManager.Domain.Common;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
+using CSManager.Simulation.Players;
 
 namespace CSManager.Simulation
 {
@@ -183,14 +184,17 @@ namespace CSManager.Simulation
                 seq++;
             }
 
-            // 4. Add initial welcome news and first scheduled calendar milestones
+            // 4. Populate historical + procedural players for every team and the free-agent market
+            PlayerWorldSeeder.PopulateInitialWorldPlayers(state, startDate, rng);
+
+            // 5. Add initial welcome news and first scheduled calendar milestones
             state.NewsFeed.Add(new NewsItem
             {
                 Id = "news_start_001",
                 DateIso = startDate.ToIsoString(),
                 Category = NewsCategory.World,
                 Headline = $"New Era Begins: {ruleset.EraName}",
-                Body = $"Competitive scene initialized with {state.Teams.Count} active teams under MR{ruleset.RoundsPerHalf} rules.",
+                Body = $"Competitive scene initialized with {state.Teams.Count} active teams and {state.Players.Count} players under MR{ruleset.RoundsPerHalf} rules.",
                 RelatedOrgId = state.PlayerOrgId
             });
 

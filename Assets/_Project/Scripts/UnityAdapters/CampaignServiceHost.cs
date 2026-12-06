@@ -6,6 +6,7 @@ using CSManager.Core.Persistence;
 using CSManager.Core.Time;
 using CSManager.Domain.World;
 using CSManager.Simulation;
+using CSManager.Simulation.Persistence;
 
 namespace CSManager.UnityAdapters
 {
@@ -38,7 +39,9 @@ namespace CSManager.UnityAdapters
 
             SavesDirectory = Path.Combine(Application.persistentDataPath, "Saves");
             var serializer = new DataContractJsonSaveSerializer();
-            var migrations = new SaveMigrationPipeline(WorldState.CurrentSchemaVersion);
+            var migrations = new SaveMigrationPipeline(
+                WorldState.CurrentSchemaVersion,
+                new ISaveMigration[] { new WorldStateV1ToV2Migration(serializer) });
             _saveRepository = new LocalFileSaveRepository(SavesDirectory, serializer, migrations);
         }
 

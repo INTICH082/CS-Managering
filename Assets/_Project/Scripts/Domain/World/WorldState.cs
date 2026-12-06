@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CSManager.Core.Time;
 using CSManager.Domain.Common;
 using CSManager.Domain.Organization;
+using CSManager.Domain.Players;
 using CSManager.Domain.Timeline;
 
 namespace CSManager.Domain.World
@@ -38,7 +39,7 @@ namespace CSManager.Domain.World
     /// </summary>
     public sealed class WorldState
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
         public string CampaignId { get; set; }
@@ -52,8 +53,10 @@ namespace CSManager.Domain.World
 
         public EraRuleset ActiveRuleset { get; set; }
         public List<string> TriggeredMilestoneIds { get; set; } = new List<string>();
+        public List<string> SpawnedHistoricalPlayerIds { get; set; } = new List<string>();
         public List<Organization.Organization> Organizations { get; set; } = new List<Organization.Organization>();
         public List<Team> Teams { get; set; } = new List<Team>();
+        public List<Player> Players { get; set; } = new List<Player>();
         public List<ScheduledEventRecord> ScheduledEvents { get; set; } = new List<ScheduledEventRecord>();
         public List<NewsItem> NewsFeed { get; set; } = new List<NewsItem>();
     }

@@ -6,6 +6,7 @@ using CSManager.Core.Time;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
+using CSManager.Simulation.Players;
 
 namespace CSManager.Simulation
 {
@@ -154,6 +155,8 @@ namespace CSManager.Simulation
 
         private bool OnDaySimulatedInternal(GameDate date, IReadOnlyList<CalendarEvent> dayEvents)
         {
+            PlayerProgressionService.ProcessDay(_state, date, _rng);
+
             IReadOnlyList<TimelineMilestone> firedMilestones = _timeline.EvaluateDate(date);
             for (int i = 0; i < firedMilestones.Count; i++)
             {

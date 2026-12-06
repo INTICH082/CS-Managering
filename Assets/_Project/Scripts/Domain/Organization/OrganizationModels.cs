@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CSManager.Core.Time;
 using CSManager.Domain.Common;
+using CSManager.Domain.Players;
 
 namespace CSManager.Domain.Organization
 {
@@ -40,6 +41,18 @@ namespace CSManager.Domain.Organization
         public List<string> TeamIds { get; set; } = new List<string>();
     }
 
+    public sealed class TeamRoleSlot
+    {
+        public string PlayerId { get; set; }
+        public PlayerRole AssignedRole { get; set; }
+    }
+
+    public sealed class MapComfortEntry
+    {
+        public string MapId { get; set; }
+        public float Comfort { get; set; } // 0..100
+    }
+
     public sealed class Team
     {
         public string Id { get; set; }
@@ -52,6 +65,11 @@ namespace CSManager.Domain.Organization
         public double HltvPoints { get; set; }
         public double VrsPoints { get; set; }
         public bool IsAcademy { get; set; }
+
+        public float TeamSynergy { get; set; } = 60f;
+        public List<string> RosterPlayerIds { get; set; } = new List<string>();
+        public List<TeamRoleSlot> StarterSlots { get; set; } = new List<TeamRoleSlot>();
+        public List<MapComfortEntry> MapComforts { get; set; } = new List<MapComfortEntry>();
     }
 
     public sealed class NewsItem

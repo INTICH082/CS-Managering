@@ -93,7 +93,7 @@
                     <ui:Button name="NavOrganization" text="Organization" class="csm-nav-btn" />
                     <ui:Button name="NavCompetitions" text="World Rankings" class="csm-nav-btn" />
                     <ui:Button name="NavNews" text="News &amp; Timeline" class="csm-nav-btn" />
-                    <ui:Button name="NavSquad" text="Squad (Stage 2)" class="csm-nav-btn" />
+                    <ui:Button name="NavSquad" text="Squad &amp; Players" class="csm-nav-btn" />
                     <ui:Button name="NavTransfers" text="Transfers (Stage 4)" class="csm-nav-btn" />
                     <ui:Button name="NavTraining" text="Training (Stage 4)" class="csm-nav-btn" />
                     <ui:Button name="NavTactics" text="Tactics (Stage 4)" class="csm-nav-btn" />
@@ -176,6 +176,27 @@
                     <ui:VisualElement name="ViewNews" class="csm-grow csm-hidden">
                         <ui:Label text="ЛЕНТА НОВОСТЕЙ" class="csm-title-xl" />
                         <ui:ScrollView name="FullNewsScroll" class="csm-panel" style="flex-grow: 1;" />
+                    </ui:VisualElement>
+
+                    <!-- View: Squad & Player Profile -->
+                    <ui:VisualElement name="ViewSquad" class="csm-grow csm-hidden">
+                        <ui:VisualElement class="csm-row" style="justify-content: space-between; margin-bottom: 8px;">
+                            <ui:Label name="SquadHeaderTitle" text="СОСТАВ И ПРОФИЛИ ИГРОКОВ" class="csm-title-xl" />
+                            <ui:VisualElement class="csm-row">
+                                <ui:Button name="BtnSquadShowMyTeam" text="Мой состав" class="csm-button csm-button--primary" />
+                                <ui:Button name="BtnSquadShowFreeAgents" text="Свободные агенты" class="csm-button" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
+                            <ui:VisualElement class="csm-panel" style="width: 54%; margin-right: 14px;">
+                                <ui:Label name="SquadSummaryLabel" text="" class="csm-badge csm-badge--ct" style="margin-bottom: 10px; align-self: flex-start;" />
+                                <ui:ScrollView name="SquadListScroll" style="flex-grow: 1;" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-panel" style="width: 46%;">
+                                <ui:Label text="ПРОФИЛЬ ИГРОКА" class="csm-title-md" />
+                                <ui:ScrollView name="PlayerProfileScroll" style="flex-grow: 1;" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- View: Save / Load -->
