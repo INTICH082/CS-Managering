@@ -575,7 +575,9 @@ namespace CSManager.Simulation.Competitions
                 Organization champOrg = state.Organizations.Find(o => o.Id == champion.OrganizationId);
                 if (champOrg != null)
                 {
-                    champOrg.Balance += Math.Round(trn.PrizePool * 0.45, 0);
+                    double firstPrize = Math.Round(trn.PrizePool * 0.45, 0);
+                    champOrg.Balance += firstPrize;
+                    if (champOrg.Media != null) champOrg.Media.MonthlyPrizeTracker += firstPrize;
                     champOrg.Reputation = Math.Min(1000, champOrg.Reputation + (trn.Tier == TournamentTier.Major ? 60 : 20));
                     champOrg.Achievements.Add($"{currentDate.Year}: Champion — {trn.Name}");
                 }
@@ -611,7 +613,9 @@ namespace CSManager.Simulation.Competitions
                 Organization ruOrg = state.Organizations.Find(o => o.Id == runnerUp.OrganizationId);
                 if (ruOrg != null)
                 {
-                    ruOrg.Balance += Math.Round(trn.PrizePool * 0.22, 0);
+                    double secondPrize = Math.Round(trn.PrizePool * 0.22, 0);
+                    ruOrg.Balance += secondPrize;
+                    if (ruOrg.Media != null) ruOrg.Media.MonthlyPrizeTracker += secondPrize;
                     ruOrg.Reputation = Math.Min(1000, ruOrg.Reputation + 10);
                 }
             }

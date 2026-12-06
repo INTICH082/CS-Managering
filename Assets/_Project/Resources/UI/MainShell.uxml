@@ -98,8 +98,8 @@
                     <ui:Button name="NavTraining" text="Training" class="csm-nav-btn" />
                     <ui:Button name="NavTactics" text="Tactics" class="csm-nav-btn" />
                     <ui:Button name="NavMatches" text="Matches" class="csm-nav-btn" />
-                    <ui:Button name="NavFinance" text="Finance (Stage 7)" class="csm-nav-btn" />
-                    <ui:Button name="NavSocial" text="Social Media (Stage 7)" class="csm-nav-btn" />
+                    <ui:Button name="NavFinance" text="Finance &amp; Academy" class="csm-nav-btn" />
+                    <ui:Button name="NavSocial" text="Social Media" class="csm-nav-btn" />
                     <ui:Button name="NavStaff" text="Staff" class="csm-nav-btn" />
                     <ui:Button name="NavAnalytics" text="Analytics (Stage 8)" class="csm-nav-btn" />
                     <ui:Button name="NavSaveLoad" text="Save / Load" class="csm-nav-btn" />
@@ -367,6 +367,56 @@
                             <ui:VisualElement class="csm-panel" style="width: 52%;">
                                 <ui:Label text="РЫНОК СПЕЦИАЛИСТОВ" class="csm-title-md" />
                                 <ui:ScrollView name="MarketStaffScroll" style="flex-grow: 1;" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- View: Finance, Sponsors, Infrastructure & Academy -->
+                    <ui:VisualElement name="ViewFinance" class="csm-grow csm-hidden">
+                        <ui:Label text="ФИНАНСЫ, СПОНСОРЫ И АКАДЕМИЯ" class="csm-title-xl" />
+                        <ui:Label name="FinanceForecastBanner" text="" class="csm-badge csm-badge--ct" style="margin-bottom: 10px; align-self: flex-start;" />
+                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
+                            <ui:VisualElement class="csm-panel" style="width: 34%; margin-right: 12px;">
+                                <ui:Label text="СПОНСОРЫ И ПРЕДЛОЖЕНИЯ" class="csm-title-md" />
+                                <ui:ScrollView name="FinanceSponsorsScroll" style="flex-grow: 1;" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-panel" style="width: 33%; margin-right: 12px;">
+                                <ui:Label text="ИНФРАСТРУКТУРА И КРЕДИТЫ" class="csm-title-md" />
+                                <ui:ScrollView name="FinanceInfraScroll" style="flex-grow: 1; margin-bottom: 8px;" />
+                                <ui:VisualElement class="csm-row">
+                                    <ui:Button name="BtnTakeLoanSmall" text="Кредит $100k (12м)" class="csm-button" />
+                                    <ui:Button name="BtnRefreshSponsorOffers" text="Обновить спонсоров" class="csm-button" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-panel" style="width: 33%;">
+                                <ui:Label text="МОЛОДЁЖНАЯ АКАДЕМИЯ И ОТЧЁТЫ" class="csm-title-md" />
+                                <ui:Button name="BtnRecruitAcademy" text="Набрать юниора в академию" class="csm-button csm-button--primary" style="margin-bottom: 8px;" />
+                                <ui:ScrollView name="FinanceAcademyReportsScroll" style="flex-grow: 1;" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- View: Social Media & PR -->
+                    <ui:VisualElement name="ViewSocial" class="csm-grow csm-hidden">
+                        <ui:Label text="СОЦИАЛЬНЫЕ СЕТИ И МЕДИА" class="csm-title-xl" />
+                        <ui:Label name="SocialMetricsBanner" text="" class="csm-badge csm-badge--accent" style="margin-bottom: 10px; align-self: flex-start;" />
+                        <ui:VisualElement class="csm-row csm-grow" style="align-items: stretch;">
+                            <ui:VisualElement class="csm-panel" style="width: 42%; margin-right: 14px;">
+                                <ui:Label text="ПУБЛИКАЦИИ И PR-КАМПАНИИ" class="csm-title-md" />
+                                <ui:DropdownField name="DropPostType" label="Тип поста" class="csm-input" />
+                                <ui:TextField name="InputPostContent" label="Текст поста" value="" class="csm-input" />
+                                <ui:Button name="BtnPublishPost" text="Опубликовать пост" class="csm-button csm-button--primary" style="margin-bottom: 12px;" />
+                                <ui:Label text="ИНТЕРВЬЮ И РЕКЛАМА" class="csm-title-md" />
+                                <ui:VisualElement class="csm-row" style="flex-wrap: wrap;">
+                                    <ui:Button name="BtnInterviewHumble" text="Скромное интервью" class="csm-button" />
+                                    <ui:Button name="BtnInterviewConfident" text="Уверенное интервью" class="csm-button" />
+                                    <ui:Button name="BtnInterviewTrash" text="Дерзкий вызов" class="csm-button" />
+                                    <ui:Button name="BtnRunAdCampaign" text="Реклама ($15k)" class="csm-button csm-button--primary" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="csm-panel" style="width: 58%;">
+                                <ui:Label text="ЛЕНТА СОЦИАЛЬНОЙ СЕТИ" class="csm-title-md" />
+                                <ui:ScrollView name="SocialFeedScroll" style="flex-grow: 1;" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>

@@ -92,6 +92,8 @@ namespace CSManager.Simulation.Training
                 StaffModifierSummary mods = StaffService.GetModifiers(state, org.Id);
                 bool bootcamp = org.Bootcamp != null && org.Bootcamp.IsActive;
                 float bootcampMult = bootcamp ? 1.55f : 1.0f;
+                int facilityLevel = org.Infrastructure != null ? org.Infrastructure.TrainingFacilityLevel : 1;
+                float facilityMult = 1.0f + (facilityLevel - 1) * 0.08f;
 
                 float intensityGain = IntensityGainMultiplier(slot.Intensity);
                 float intensityFatigue = IntensityFatigueCost(slot.Intensity) * mods.FatigueReductionMultiplier * (bootcamp ? 1.25f : 1.0f);
@@ -110,7 +112,7 @@ namespace CSManager.Simulation.Training
                     // Over-fatigued players train poorly and lose morale
                     float fatigueEfficiency = p.Fatigue > 75f ? 0.35f : (p.Fatigue > 55f ? 0.70f : 1.0f);
                     float headroomFactor = p.OverallRating < p.Potential ? 1.15f : 0.45f;
-                    float delta = 0.08f * intensityGain * mods.TrainingEfficiencyMultiplier * bootcampMult * fatigueEfficiency * headroomFactor;
+                    float delta = 0.08f * intensityGain * mods.TrainingEfficiencyMultiplier * facilityMult * bootcampMult * fatigueEfficiency * headroomFactor;
 
                     ApplyTrainingEffect(p, team, slot, delta, mods, rng);
                     p.Fatigue = Math.Min(100f, p.Fatigue + intensityFatigue);

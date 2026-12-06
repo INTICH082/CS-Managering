@@ -106,6 +106,7 @@ namespace CSManager.Presentation.UI
         private IVisualElementScheduledItem _liveTimerItem;
         private ManagementViewsPresenter _managementPresenter;
         private CompetitionsViewPresenter _competitionsPresenter;
+        private BusinessMediaPresenter _businessPresenter;
 
         // Menu Selection State
         private IReadOnlyList<EraPreset> _eraPresets;
@@ -229,6 +230,8 @@ namespace CSManager.Presentation.UI
             _views["Tactics"] = root.Q<VisualElement>("ViewTactics");
             _views["Staff"] = root.Q<VisualElement>("ViewStaff");
             _views["Matches"] = root.Q<VisualElement>("ViewMatches");
+            _views["Finance"] = root.Q<VisualElement>("ViewFinance");
+            _views["Social"] = root.Q<VisualElement>("ViewSocial");
             _views["SaveLoad"] = root.Q<VisualElement>("ViewSaveLoad");
             _views["ModulePreview"] = root.Q<VisualElement>("ViewModulePreview");
 
@@ -243,10 +246,10 @@ namespace CSManager.Presentation.UI
             BindNav(root, "NavTactics", "Tactics");
             BindNav(root, "NavStaff", "Staff");
             BindNav(root, "NavMatches", "Matches");
+            BindNav(root, "NavFinance", "Finance");
+            BindNav(root, "NavSocial", "Social");
             BindNav(root, "NavSaveLoad", "SaveLoad");
 
-            BindUpcomingNav(root, "NavFinance", "Finance & Academy", "Этап 7: бюджет, спонсоры с KPI, инфраструктура и молодёжная академия.");
-            BindUpcomingNav(root, "NavSocial", "Social Media & PR", "Этап 7: посты, анонсы трансферов, интервью, реакции фанатов и рост аудитории.");
             BindUpcomingNav(root, "NavAnalytics", "Analytics Center", "Этап 8: HLTV/VRS тренды, статистика карт T/CT, сравнение игроков и отчёты.");
 
             _managementPresenter = new ManagementViewsPresenter(
@@ -285,6 +288,16 @@ namespace CSManager.Presentation.UI
                     RenderActiveMatch();
                 });
             _competitionsPresenter.Bind(root);
+
+            _businessPresenter = new BusinessMediaPresenter(
+                serviceHost,
+                () =>
+                {
+                    serviceHost.AutoSave();
+                    RefreshCampaignUI();
+                },
+                ShowToast);
+            _businessPresenter.Bind(root);
 
             _dashEraSummary = root.Q<Label>("DashEraSummary");
             _dashMapPool = root.Q<Label>("DashMapPool");
@@ -748,6 +761,7 @@ namespace CSManager.Presentation.UI
             }
 
             _competitionsPresenter?.RefreshAll();
+            _businessPresenter?.RefreshAll();
             RefreshSquadView();
             RefreshMatchesView();
             _managementPresenter?.RefreshAll();

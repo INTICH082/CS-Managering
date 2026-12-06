@@ -3,6 +3,7 @@ using CSManager.Core.Time;
 using CSManager.Domain.Common;
 using CSManager.Domain.Competitions;
 using CSManager.Domain.MatchEngine;
+using CSManager.Domain.Media;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Players;
 using CSManager.Domain.Staff;
@@ -43,7 +44,7 @@ namespace CSManager.Domain.World
     /// </summary>
     public sealed class WorldState
     {
-        public const int CurrentSchemaVersion = 6;
+        public const int CurrentSchemaVersion = 7;
 
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
         public string CampaignId { get; set; }
@@ -70,5 +71,6 @@ namespace CSManager.Domain.World
         public List<MatchSummaryRecord> RecentMatches { get; set; } = new List<MatchSummaryRecord>();
         public List<ScheduledEventRecord> ScheduledEvents { get; set; } = new List<ScheduledEventRecord>();
         public List<NewsItem> NewsFeed { get; set; } = new List<NewsItem>();
+        public List<SocialPost> SocialFeed { get; set; } = new List<SocialPost>();
     }
 }

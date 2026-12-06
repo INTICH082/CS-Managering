@@ -5,9 +5,12 @@ using CSManager.Core.Time;
 using CSManager.Domain.Common;
 using CSManager.Domain.Organization;
 using CSManager.Domain.Timeline;
+using CSManager.Domain.Media;
 using CSManager.Domain.World;
 using CSManager.Simulation.AI;
 using CSManager.Simulation.Competitions;
+using CSManager.Simulation.Finance;
+using CSManager.Simulation.Media;
 using CSManager.Simulation.Players;
 using CSManager.Simulation.Staff;
 
@@ -192,6 +195,13 @@ namespace CSManager.Simulation
             StaffService.PopulateInitialStaff(state, rng);
             AiWorldCoordinator.EnsureAllAiProfiles(state, rng);
             TournamentCoordinator.EnsureSeasonSchedule(state, startDate, null, rng);
+
+            Organization playerOrg = state.Organizations.Find(o => o.Id == state.PlayerOrgId);
+            if (playerOrg != null)
+            {
+                FinanceService.InitializeStartingSponsors(state, playerOrg, startDate, rng);
+                MediaService.PublishPost(state, playerOrg.Id, SocialPostType.CommunityInteraction, $"We're officially stepping into {ruleset.EraName}! Follow our journey #{playerOrg.Tag}.", startDate, rng);
+            }
 
             // 5. Add initial welcome news and first scheduled calendar milestones
             state.NewsFeed.Add(new NewsItem

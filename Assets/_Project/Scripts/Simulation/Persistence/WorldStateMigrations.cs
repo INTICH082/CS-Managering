@@ -185,4 +185,42 @@ namespace CSManager.Simulation.Persistence
             return _serializer.Serialize(state);
         }
     }
+
+    /// <summary>
+    /// Migrates Stage 6 (SchemaVersion = 6) WorldState saves to Stage 7 (SchemaVersion = 7).
+    /// </summary>
+    public sealed class WorldStateV6ToV7Migration : ISaveMigration
+    {
+        private readonly ISaveSerializer _serializer;
+
+        public int FromVersion => 6;
+        public int ToVersion => 7;
+
+        public WorldStateV6ToV7Migration(ISaveSerializer serializer)
+        {
+            _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        }
+
+        public string MigratePayload(string payloadJson)
+        {
+            WorldState state = _serializer.Deserialize<WorldState>(payloadJson);
+            state.SchemaVersion = 7;
+            if (state.SocialFeed == null) state.SocialFeed = new List<Domain.Media.SocialPost>();
+
+            if (state.Organizations != null)
+            {
+                for (int i = 0; i < state.Organizations.Count; i++)
+                {
+                    var org = state.Organizations[i];
+                    if (org.Infrastructure == null) org.Infrastructure = new Domain.Finance.OrganizationInfrastructure();
+                    if (org.Sponsors == null) org.Sponsors = new List<Domain.Finance.SponsorDeal>();
+                    if (org.SponsorOffers == null) org.SponsorOffers = new List<Domain.Finance.SponsorOffer>();
+                    if (org.Loans == null) org.Loans = new List<Domain.Finance.DebtLoan>();
+                    if (org.FinancialReports == null) org.FinancialReports = new List<Domain.Finance.MonthlyFinancialReport>();
+                    if (org.Media == null) org.Media = new Domain.Media.MediaProfile();
+                }
+            }
+            return _serializer.Serialize(state);
+        }
+    }
 }

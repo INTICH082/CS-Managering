@@ -11,6 +11,7 @@ using CSManager.Domain.Timeline;
 using CSManager.Domain.World;
 using CSManager.Simulation.AI;
 using CSManager.Simulation.Competitions;
+using CSManager.Simulation.Finance;
 using CSManager.Simulation.MatchEngine;
 using CSManager.Simulation.Players;
 using CSManager.Simulation.Training;
@@ -247,6 +248,7 @@ namespace CSManager.Simulation
             TransferService.ProcessDailyTransfersAndScouting(_state, date);
             AiWorldCoordinator.ProcessDay(_state, date, _rng);
             TournamentCoordinator.ProcessDay(_state, date, _calendar, _rng);
+            FinanceService.ProcessDay(_state, date, _rng);
 
             // Record major scheduled events in the news feed when they arrive
             for (int i = 0; i < dayEvents.Count; i++)

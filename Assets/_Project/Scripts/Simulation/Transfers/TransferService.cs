@@ -234,6 +234,7 @@ namespace CSManager.Simulation.Transfers
             if (seller != null)
             {
                 seller.Balance += offeredFee;
+                if (seller.Media != null) seller.Media.MonthlyTransferIncomeTracker += offeredFee;
             }
 
             DetachFromTeam(state, player);

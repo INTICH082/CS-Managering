@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using CSManager.Core.Time;
 using CSManager.Domain.AI;
 using CSManager.Domain.Common;
+using CSManager.Domain.Finance;
+using CSManager.Domain.Media;
 using CSManager.Domain.Players;
 using CSManager.Domain.Tactics;
 using CSManager.Domain.Training;
@@ -48,6 +50,13 @@ namespace CSManager.Domain.Organization
         public List<string> Achievements { get; set; } = new List<string>();
         public List<ScoutedPlayerReport> ScoutReports { get; set; } = new List<ScoutedPlayerReport>();
         public BootcampState Bootcamp { get; set; } = new BootcampState();
+        public OrganizationInfrastructure Infrastructure { get; set; } = new OrganizationInfrastructure();
+        public List<SponsorDeal> Sponsors { get; set; } = new List<SponsorDeal>();
+        public List<SponsorOffer> SponsorOffers { get; set; } = new List<SponsorOffer>();
+        public List<DebtLoan> Loans { get; set; } = new List<DebtLoan>();
+        public List<MonthlyFinancialReport> FinancialReports { get; set; } = new List<MonthlyFinancialReport>();
+        public MediaProfile Media { get; set; } = new MediaProfile();
+        public string AcademyTeamId { get; set; }
     }
 
     public sealed class TeamRoleSlot

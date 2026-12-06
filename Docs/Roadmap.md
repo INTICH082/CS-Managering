@@ -47,11 +47,13 @@
 - [x] UI экран **Competitions & Ranks** ([`CompetitionsViewPresenter`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Presentation/UI/CompetitionsViewPresenter.cs)): вкладки турниров/сеток (приём/отказ инвайтов, запуск турнирного матча), региональный фильтр HLTV/VRS рейтинга и архив истории/MVP.
 - [x] Миграция `v5 -> v6` ([`WorldStateV5ToV6Migration`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Persistence/WorldStateMigrations.cs)) и тесты всех 5 форматов и цикла турниров (39/39 тестов пройдено, [`CompetitionsTests`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Tests/EditMode/CompetitionsTests.cs)).
 
-## Этап 7 — Business & Media (Финансы, Спонсоры, Академия, Соцсети — Следующий)
-- [ ] Денежный поток, спонсорские контракты с KPI, долги, инфраструктура и академия.
-- [ ] Внутриигровая соцсеть, новости, трансферные слухи, интервью, реакции фанатов.
+## Этап 7 — Business & Media (Завершён)
+- [x] Модели финансов и медиа ([`FinanceModels.cs`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/Finance/FinanceModels.cs), [`MediaModels.cs`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Domain/Media/MediaModels.cs)).
+- [x] [`FinanceService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Finance/FinanceService.cs): спонсорские контракты с KPI (ранг + посты), ежемесячный денежный поток и P&L отчёты, кредиты и досрочное погашение, апгрейд 4 объектов инфраструктуры (база влияет на скорость тренировок!), открытие **Молодёжной академии** с набором 15–17-летних юниоров и переводом в основу.
+- [x] [`MediaService`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Media/MediaService.cs): публикации постов, интервью (3 тона), платные рекламные кампании, реакции аудитории, подписчики и привлекательность для спонсоров.
+- [x] UI экраны **Finance & Academy** и **Social Media** ([`BusinessMediaPresenter`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Presentation/UI/BusinessMediaPresenter.cs)), миграция `v6 -> v7` ([`WorldStateV6ToV7Migration`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Scripts/Simulation/Persistence/WorldStateMigrations.cs)) и 43/43 пройденных тестов ([`BusinessAndMediaTests`](file:///c:/Users/KSK-SHOP/CS%20Managering/Assets/_Project/Tests/EditMode/BusinessAndMediaTests.cs)).
 
-## Этап 8 — Advanced Features
+## Этап 8 — Advanced Features (2D Match Viewer, Тактический редактор, Аналитический центр — Следующий)
 - [ ] **2D Match Viewer** (миникарта сверху, позиции, киллфид, экономика, скорость/пауза/перемотка, POV игрока).
 - [ ] Интерактивный **Тактический редактор** (выходы, ротации, ретейки, раскид).
 - [ ] **Аналитический центр** (графики, таблицы, сравнение игроков, анализ соперника).
