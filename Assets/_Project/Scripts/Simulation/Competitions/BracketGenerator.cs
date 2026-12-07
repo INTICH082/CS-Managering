@@ -350,24 +350,49 @@ namespace CSManager.Simulation.Competitions
 
         private static void BuildRoundRobinGroup(Tournament tournament, List<Team> teams, int groupIndex, GameDate startDate, SeriesFormat format)
         {
-            int slot = 0;
-            int dayOffset = 0;
-            for (int i = 0; i < teams.Count; i++)
+            if (teams == null || teams.Count < 2) return;
+
+            var ring = new List<Team>(teams);
+            if (ring.Count % 2 == 1)
             {
-                for (int j = i + 1; j < teams.Count; j++)
+                ring.Add(null); // Bye slot
+            }
+
+            int n = ring.Count;
+            int totalRounds = n - 1;
+            int half = n / 2;
+            char groupChar = (char)('A' + groupIndex);
+
+            for (int r = 0; r < totalRounds; r++)
+            {
+                GameDate matchDate = startDate.AddDays(r);
+                int slot = 0;
+                for (int i = 0; i < half; i++)
                 {
-                    tournament.Fixtures.Add(CreateFixture(
-                        tournament,
-                        TournamentStageKind.GroupStage,
-                        1,
-                        slot++,
-                        startDate.AddDays(dayOffset % 3),
-                        format,
-                        teams[i].Id,
-                        teams[j].Id,
-                        $"Group {(char)('A' + groupIndex)}"));
-                    dayOffset++;
+                    Team a = ring[i];
+                    Team b = ring[n - 1 - i];
+                    if (a != null && b != null)
+                    {
+                        tournament.Fixtures.Add(CreateFixture(
+                            tournament,
+                            TournamentStageKind.GroupStage,
+                            r + 1,
+                            slot++,
+                            matchDate,
+                            format,
+                            a.Id,
+                            b.Id,
+                            $"Group {groupChar} R{r + 1}"));
+                    }
                 }
+
+                // Rotate clockwise keeping ring[0] fixed
+                Team last = ring[n - 1];
+                for (int k = n - 1; k > 1; k--)
+                {
+                    ring[k] = ring[k - 1];
+                }
+                ring[1] = last;
             }
         }
 
@@ -380,7 +405,9 @@ namespace CSManager.Simulation.Competitions
             SeriesFormat format)
         {
             int slot = 0;
-            string roundLabel = teams.Count == 2 ? "Final" : (teams.Count == 4 ? "Semifinal" : $"Round of {teams.Count}");
+            string roundLabel = teams.Count == 2
+                ? "Final"
+                : (teams.Count == 4 ? "Semifinal" : (teams.Count == 8 ? "Quarterfinal" : $"Round of {teams.Count}"));
             for (int i = 0; i + 1 < teams.Count; i += 2)
             {
                 tournament.Fixtures.Add(CreateFixture(

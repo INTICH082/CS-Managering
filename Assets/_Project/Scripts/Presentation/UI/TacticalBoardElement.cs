@@ -100,10 +100,12 @@ namespace CSManager.Presentation.UI
             if (mapChanged)
             {
                 RebuildZoneLabels();
-                Texture2D bg = map != null ? UiArtRegistry.TryGetMapRadar(map.MapId) : null;
+                Texture2D customBg = map != null ? UiArtRegistry.TryGetMapRadar(map.MapId) : null;
+                Texture2D bg = customBg != null ? customBg : (map != null ? MapBlueprintRenderer.GetOrBuild(map) : null);
                 if (bg != null)
                 {
                     _radarBg.image = bg;
+                    _radarBg.style.opacity = customBg != null ? 0.65f : 0.92f;
                     _radarBg.RemoveFromClassList("csm-hidden");
                 }
                 else
@@ -125,10 +127,19 @@ namespace CSManager.Presentation.UI
             {
                 MapZoneNode z = _map.Zones[i];
                 bool isSite = z.Kind == MapZoneKind.SiteA || z.Kind == MapZoneKind.SiteB;
-                var lbl = new Label(z.DisplayName) { pickingMode = PickingMode.Ignore };
+                bool isSpawn = z.Kind == MapZoneKind.TSpawn || z.Kind == MapZoneKind.CTSpawn;
+                bool isMid = z.Kind == MapZoneKind.Mid;
+                bool hasStrongRelief = Mathf.Abs(z.Elevation) >= 0.45f;
+                if (!isSite && !isSpawn && !isMid && !hasStrongRelief && z.Kind != MapZoneKind.ApproachA && z.Kind != MapZoneKind.ApproachB)
+                    continue;
+
+                string elevTag = z.Elevation >= 0.45f ? " ▲" : (z.Elevation <= -0.45f ? " ▼" : string.Empty);
+                var lbl = new Label(z.DisplayName + elevTag) { pickingMode = PickingMode.Ignore };
                 lbl.style.position = Position.Absolute;
-                lbl.style.fontSize = isSite ? 10 : 9;
-                lbl.style.color = new StyleColor(isSite ? new Color(0.99f, 0.80f, 0.25f) : new Color(0.72f, 0.79f, 0.88f));
+                lbl.style.fontSize = isSite ? 10 : 8.5f;
+                lbl.style.color = new StyleColor(isSite
+                    ? new Color(0.99f, 0.80f, 0.25f)
+                    : (z.Elevation <= -0.45f ? new Color(0.49f, 0.83f, 0.99f) : new Color(0.75f, 0.82f, 0.90f)));
                 lbl.style.backgroundColor = new StyleColor(new Color(0.04f, 0.06f, 0.09f, 0.78f));
                 lbl.style.paddingLeft = 4;
                 lbl.style.paddingRight = 4;
@@ -148,40 +159,50 @@ namespace CSManager.Presentation.UI
             PositionZoneLabels();
         }
 
+        private void GetSquareViewport(out float ox, out float oy, out float side)
+        {
+            float w = contentRect.width;
+            float h = contentRect.height;
+            float pad = 12f;
+            side = Mathf.Max(40f, Mathf.Min(w - pad * 2f, h - pad * 2f));
+            ox = (w - side) * 0.5f;
+            oy = (h - side) * 0.5f;
+        }
+
         private void PositionZoneLabels()
         {
             float w = contentRect.width;
             float h = contentRect.height;
             if (w <= 20f || h <= 20f) return;
 
-            float pad = 32f;
-            float drawW = w - pad * 2f;
-            float drawH = h - pad * 2f;
+            GetSquareViewport(out float ox, out float oy, out float side);
+            _radarBg.style.left = ox;
+            _radarBg.style.top = oy;
+            _radarBg.style.width = side;
+            _radarBg.style.height = side;
 
             for (int i = 0; i < _zoneLabels.Count; i++)
             {
                 (_, Label lbl, float nx, float ny) = _zoneLabels[i];
-                float px = pad + nx * drawW;
-                float py = pad + (1f - ny) * drawH;
-                lbl.style.left = px - 44f;
-                lbl.style.top = py + 15f;
-                lbl.style.width = 88f;
+                float px = ox + nx * side;
+                float py = oy + (1f - ny) * side;
+                lbl.style.left = px - 42f;
+                lbl.style.top = py + 11f;
+                lbl.style.width = 84f;
             }
         }
 
         private MapZoneNode FindClosestZone(Vector2 localPos)
         {
             if (_map == null || contentRect.width <= 20f || contentRect.height <= 20f) return null;
-            float pad = 32f;
-            float drawW = contentRect.width - pad * 2f;
-            float drawH = contentRect.height - pad * 2f;
+            GetSquareViewport(out float ox, out float oy, out float side);
 
             MapZoneNode closest = null;
             float bestDist = 42f;
             for (int i = 0; i < _map.Zones.Count; i++)
             {
                 MapZoneNode z = _map.Zones[i];
-                var px = new Vector2(pad + z.X * drawW, pad + (1f - z.Y) * drawH);
+                var px = new Vector2(ox + z.X * side, oy + (1f - z.Y) * side);
                 float d = Vector2.Distance(localPos, px);
                 if (d < bestDist)
                 {
@@ -221,45 +242,25 @@ namespace CSManager.Presentation.UI
             PositionZoneLabels();
 
             Painter2D p = ctx.painter2D;
-            float pad = 32f;
-            float drawW = w - pad * 2f;
-            float drawH = h - pad * 2f;
+            GetSquareViewport(out float ox, out float oy, out float side);
 
-            Vector2 ToPx(float nx, float ny) => new Vector2(pad + nx * drawW, pad + (1f - ny) * drawH);
+            Vector2 ToPx(float nx, float ny) => new Vector2(ox + nx * side, oy + (1f - ny) * side);
 
-            // Blueprint grid
-            p.strokeColor = new Color(1f, 1f, 1f, 0.04f);
-            p.lineWidth = 1f;
-            for (int g = 1; g < 8; g++)
+            // Subtle waypoint lanes overlay
+            p.strokeColor = new Color(0.50f, 0.65f, 0.85f, 0.16f);
+            p.lineWidth = 1.4f;
+            for (int i = 0; i < _map.Zones.Count; i++)
             {
-                float gx = pad + (drawW / 8f) * g;
-                float gy = pad + (drawH / 8f) * g;
-                p.BeginPath();
-                p.MoveTo(new Vector2(gx, pad));
-                p.LineTo(new Vector2(gx, pad + drawH));
-                p.MoveTo(new Vector2(pad, gy));
-                p.LineTo(new Vector2(pad + drawW, gy));
-                p.Stroke();
-            }
-
-            // Corridor lanes (outer casing + inner lane)
-            for (int pass = 0; pass < 2; pass++)
-            {
-                p.strokeColor = pass == 0 ? new Color(0.14f, 0.20f, 0.28f, 0.65f) : new Color(0.24f, 0.33f, 0.45f, 0.55f);
-                p.lineWidth = pass == 0 ? 12f : 2f;
-                for (int i = 0; i < _map.Zones.Count; i++)
+                MapZoneNode z = _map.Zones[i];
+                Vector2 a = ToPx(z.X, z.Y);
+                for (int c = 0; c < z.ConnectedZoneIds.Count; c++)
                 {
-                    MapZoneNode z = _map.Zones[i];
-                    Vector2 a = ToPx(z.X, z.Y);
-                    for (int c = 0; c < z.ConnectedZoneIds.Count; c++)
-                    {
-                        MapZoneNode t = _map.FindZone(z.ConnectedZoneIds[c]);
-                        if (t == null) continue;
-                        p.BeginPath();
-                        p.MoveTo(a);
-                        p.LineTo(ToPx(t.X, t.Y));
-                        p.Stroke();
-                    }
+                    MapZoneNode t = _map.FindZone(z.ConnectedZoneIds[c]);
+                    if (t == null || string.CompareOrdinal(z.Id, t.Id) > 0) continue;
+                    p.BeginPath();
+                    p.MoveTo(a);
+                    p.LineTo(ToPx(t.X, t.Y));
+                    p.Stroke();
                 }
             }
 

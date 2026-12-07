@@ -31,6 +31,7 @@ namespace CSManager.Presentation.UI
         private readonly CampaignServiceHost _host;
         private readonly UiOverlayService _overlay;
         private readonly Action _onStateMutated;
+        private readonly Action<string> _inspectPlayer;
 
         private enum TransferFilterMode { All = 0, FreeAgents = 1, TransferListed = 2, MyRoster = 3 }
         private TransferFilterMode _transferFilter = TransferFilterMode.All;
@@ -107,11 +108,12 @@ namespace CSManager.Presentation.UI
         private ScrollView _orgStaffScroll;
         private ScrollView _marketStaffScroll;
 
-        public ManagementViewsPresenter(CampaignServiceHost host, UiOverlayService overlay, Action onStateMutated)
+        public ManagementViewsPresenter(CampaignServiceHost host, UiOverlayService overlay, Action onStateMutated, Action<string> inspectPlayer = null)
         {
             _host = host;
             _overlay = overlay;
             _onStateMutated = onStateMutated;
+            _inspectPlayer = inspectPlayer;
         }
 
         public void Bind(VisualElement root)
@@ -578,6 +580,17 @@ namespace CSManager.Presentation.UI
             col.Add(meta2);
             topRow.Add(av);
             topRow.Add(col);
+            if (_inspectPlayer != null)
+            {
+                string capturedPid = p.Id;
+                var hltvBtn = new Button(() => _inspectPlayer.Invoke(capturedPid)) { text = Loc.Get("squad.open_hltv") };
+                hltvBtn.AddToClassList("csm-button");
+                hltvBtn.AddToClassList("csm-button--sm");
+                hltvBtn.AddToClassList("csm-button--ct");
+                hltvBtn.style.marginRight = 0;
+                hltvBtn.style.alignSelf = Align.FlexStart;
+                topRow.Add(hltvBtn);
+            }
             _transferDossierHost.Add(topRow);
 
             var scoutBar = UiWidgets.CreateStatBar(Loc.Format("tr.scout_known", knowledge).Replace(":", ""), knowledge);

@@ -176,9 +176,14 @@ namespace CSManager.Simulation
                 targetDate,
                 (date, events) =>
                 {
-                    milestoneFiredThisDay = OnDaySimulatedInternal(date, events);
+                    milestoneFiredThisDay = OnDaySimulatedInternal(
+                        date,
+                        events,
+                        allowAutoResolvePlayerFixtures: !respectInterruptingEvents);
                 },
-                (date, events) => respectInterruptingEvents && milestoneFiredThisDay,
+                (date, events) =>
+                    respectInterruptingEvents &&
+                    (milestoneFiredThisDay || TournamentCoordinator.HasDuePlayerFixture(_state, date)),
                 respectInterruptingEvents);
 
             SyncRuntimeToState();
@@ -187,13 +192,36 @@ namespace CSManager.Simulation
 
         public FastForwardResult FastForwardToNextEvent(int maxSearchDays = 90)
         {
+            GameDate? target = null;
+
+            TournamentFixture nextFix = TournamentCoordinator.FindNextPlayerFixture(_state);
+            if (nextFix != null && GameDate.TryParse(nextFix.ScheduledDateIso, out GameDate fixDate) && fixDate > CurrentDate)
+            {
+                target = fixDate;
+            }
+
+            GameDate? regStart = TournamentCoordinator.FindNextRegisteredStartDate(_state);
+            if (regStart.HasValue && regStart.Value > CurrentDate && (!target.HasValue || regStart.Value < target.Value))
+            {
+                target = regStart.Value;
+            }
+
             IReadOnlyList<CalendarEvent> upcoming = _calendar.GetUpcomingEvents(maxSearchDays);
             for (int i = 0; i < upcoming.Count; i++)
             {
                 if (upcoming[i].InterruptsFastForward && upcoming[i].Date > CurrentDate)
                 {
-                    return FastForwardTo(upcoming[i].Date, respectInterruptingEvents: true);
+                    if (!target.HasValue || upcoming[i].Date < target.Value)
+                    {
+                        target = upcoming[i].Date;
+                    }
+                    break;
                 }
+            }
+
+            if (target.HasValue)
+            {
+                return FastForwardTo(target.Value, respectInterruptingEvents: true);
             }
 
             return FastForwardDays(7, respectInterruptingEvents: true);
@@ -210,11 +238,14 @@ namespace CSManager.Simulation
 
         private void OnDaySimulated(GameDate date, IReadOnlyList<CalendarEvent> dayEvents)
         {
-            OnDaySimulatedInternal(date, dayEvents);
+            OnDaySimulatedInternal(date, dayEvents, allowAutoResolvePlayerFixtures: false);
             SyncRuntimeToState();
         }
 
-        private bool OnDaySimulatedInternal(GameDate date, IReadOnlyList<CalendarEvent> dayEvents)
+        private bool OnDaySimulatedInternal(
+            GameDate date,
+            IReadOnlyList<CalendarEvent> dayEvents,
+            bool allowAutoResolvePlayerFixtures)
         {
             IReadOnlyList<TimelineMilestone> firedMilestones = _timeline.EvaluateDate(date);
             if (firedMilestones.Count > 0)
@@ -241,8 +272,14 @@ namespace CSManager.Simulation
             PlayerProgressionService.ProcessDay(_state, date, _rng);
             TransferService.ProcessDailyTransfersAndScouting(_state, date);
             AiWorldCoordinator.ProcessDay(_state, date, _rng);
-            TournamentCoordinator.ProcessDay(_state, date, _calendar, _rng);
+            TournamentCoordinator.ProcessDay(_state, date, _calendar, _rng, allowAutoResolvePlayerFixtures);
             FinanceService.ProcessDay(_state, date, _rng);
+
+            // Annual HLTV Top 20 award ceremony on January 1st
+            if (date.Month == 1 && date.Day == 1 && date.Year > 2012)
+            {
+                TournamentCoordinator.AwardAnnualHltvTop20(_state, date.Year - 1, date);
+            }
 
             // Weekly Monday HLTV/VRS ranking recalculation (and immediate recalculation on milestone shifts)
             if (date.DayOfWeek == DayOfWeek.Monday || firedMilestones.Count > 0)

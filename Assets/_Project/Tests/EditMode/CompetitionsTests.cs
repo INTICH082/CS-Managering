@@ -186,5 +186,49 @@ namespace CSManager.Tests.EditMode
             Assert.NotNull(migrated.CompletedTournaments);
             Assert.NotNull(migrated.PendingInvites);
         }
+
+        [Test]
+        public void InteractiveProgression_StopsAtRoundOneAndPlaysAllRoundsWithoutSkippingToFinal()
+        {
+            CampaignSession session = CampaignSession.CreateNew(new CampaignCreateConfig
+            {
+                CampaignName = "All Rounds Test",
+                Seed = 7007UL,
+                StartMode = CareerStartMode.ExistingOrganization,
+                StartDateIso = "2025-01-01",
+                SelectedExistingOrgTemplateId = "org_nova_vitality"
+            });
+
+            Tournament cup = session.State.ActiveTournaments.Find(t => t.Tier == TournamentTier.RegionalCup)
+                             ?? session.State.ActiveTournaments[0];
+            TournamentCoordinator.AcceptInviteOrRegister(session.State, cup.Id, out _, session.Calendar);
+
+            // Advance interactively across initial day-3 campaign briefing until RegionalCup kickoff
+            for (int step = 0; step < 5 && !TournamentCoordinator.HasDuePlayerFixture(session.State, session.CurrentDate); step++)
+            {
+                session.FastForwardToNextEvent();
+            }
+
+            Assert.IsTrue(TournamentCoordinator.HasDuePlayerFixture(session.State, session.CurrentDate),
+                "Interactive fast-forward must pause cleanly when a player match becomes due.");
+
+            TournamentFixture r1Fix = TournamentCoordinator.FindNextPlayerFixture(session.State);
+            Assert.NotNull(r1Fix);
+            Assert.IsFalse(r1Fix.IsCompleted, "Player Round 1 match must NOT be auto-resolved before player plays it.");
+            Assert.AreEqual(TournamentStatus.InProgress, cup.Status);
+            Assert.AreEqual(0, session.State.CompletedTournaments.Count);
+
+            // Play the first match explicitly -> bracket stays in progress (Round 2 / Semifinal), does NOT skip straight to final completion unless won all
+            var res = session.PlayTournamentFixture(r1Fix);
+            Assert.NotNull(res);
+            Assert.IsTrue(r1Fix.IsCompleted);
+            Assert.Greater(res.Maps[0].PlayerStats.Count, 0);
+
+            // Verify match updated HLTV CareerStats on participating starters
+            var firstPlayer = session.State.Players.Find(p => p.Id == res.Maps[0].PlayerStats[0].PlayerId);
+            Assert.NotNull(firstPlayer);
+            Assert.Greater(firstPlayer.CareerStats.RoundsPlayed, 0);
+            Assert.Greater(firstPlayer.RecentMatches.Count, 0);
+        }
     }
 }

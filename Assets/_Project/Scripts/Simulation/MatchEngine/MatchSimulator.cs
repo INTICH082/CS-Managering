@@ -54,7 +54,7 @@ namespace CSManager.Simulation.MatchEngine
                     break;
                 }
 
-                MapMatchResult mapRes = SimulateMap(world, teamA, teamB, selectedMaps[m], rules, rng);
+                MapMatchResult mapRes = SimulateMap(world, teamA, teamB, selectedMaps[m], rules, rng, date);
                 result.Maps.Add(mapRes);
 
                 if (string.Equals(mapRes.WinnerTeamId, teamA.Id, StringComparison.Ordinal))
@@ -77,8 +77,13 @@ namespace CSManager.Simulation.MatchEngine
             Team teamB,
             string mapId,
             EraRuleset rules,
-            IRandom rng)
+            IRandom rng,
+            GameDate matchDate = default)
         {
+            if (matchDate.Year <= 0 && world != null && !string.IsNullOrEmpty(world.CurrentDateIso))
+            {
+                GameDate.TryParse(world.CurrentDateIso, out matchDate);
+            }
             MapGraph map = MapGraphCatalog.GetMap(mapId);
             List<MatchPlayerRuntime> playersA = BuildRuntimeRoster(world, teamA);
             List<MatchPlayerRuntime> playersB = BuildRuntimeRoster(world, teamB);
@@ -232,7 +237,7 @@ namespace CSManager.Simulation.MatchEngine
             }
             mapResult.PlayerStats.Sort((x, y) => y.Rating.CompareTo(x.Rating));
 
-            ApplyPostMapPlayerImpact(playersA, playersB, statsById, mapResult.WinnerTeamId);
+            ApplyPostMapPlayerImpact(playersA, playersB, statsById, teamA, teamB, mapResult, matchDate);
             return mapResult;
         }
 
@@ -323,12 +328,13 @@ namespace CSManager.Simulation.MatchEngine
                 Description = $"{tTeam.Tag} (T) calls {callT}; {ctTeam.Tag} (CT) sets up {callCT}."
             });
 
-            // Opening setup & zone assignments
-            AssignOpeningZones(tPlayers, ctPlayers, map, callT, callCT, round, rng);
+            // Opening setup & zone assignments + assign T bomb carrier
+            string bombCarrierId = PickBombCarrierId(tPlayers);
+            AssignOpeningZones(tPlayers, ctPlayers, map, callT, callCT, round, bombCarrierId, rng);
 
             // Utility throw phase (12..25s)
             float clock = rng.Range(12f, 20f);
-            SimulateUtilityPhase(tPlayers, ctPlayers, map, round, clock, rng);
+            SimulateUtilityPhase(tPlayers, ctPlayers, map, round, clock, bombCarrierId, rng);
 
             // Track clutch eligibility & round flow
             bool firstKillLogged = false;
@@ -359,9 +365,11 @@ namespace CSManager.Simulation.MatchEngine
                 if (!bombPlanted && ShouldPlantBomb(tPlayers, ctPlayers, map, clock, callT, rng))
                 {
                     MapZoneNode targetSite = PickTargetSite(map, callT, rng);
-                    MatchPlayerRuntime planter = PickAlivePlayer(tPlayers, rng);
+                    MatchPlayerRuntime planter = FindAliveById(tPlayers, bombCarrierId) ?? PickAlivePlayer(tPlayers, rng);
+                    EmitPathMoves(map, planter, targetSite, MatchSide.T, round, clock - 2.2f, 0.7f, hasBomb: true, description: "pushes to plant");
                     planter.CurrentZoneId = targetSite.Id;
                     bombPlanted = true;
+                    bombCarrierId = null;
                     bombSiteZoneId = targetSite.Id;
                     bombPlantTime = clock;
                     round.BombSiteZoneId = targetSite.Id;
@@ -374,6 +382,8 @@ namespace CSManager.Simulation.MatchEngine
                         ActorPlayerId = planter.Player.Id,
                         ActorName = planter.Player.Nickname,
                         ActorTeamId = tTeam.Id,
+                        ActorHp = planter.Health,
+                        WeaponName = RoundEconomyEngine.GetWeaponDisplayName(planter.Weapon, MatchSide.T),
                         ZoneId = targetSite.Id,
                         X = targetSite.X,
                         Y = targetSite.Y,
@@ -381,8 +391,8 @@ namespace CSManager.Simulation.MatchEngine
                     });
 
                     // Remaining alive players converge on the bomb site for post-plant / retake
-                    MoveAliveToZone(tPlayers, targetSite, round, clock + 1f);
-                    MoveAliveToZone(ctPlayers, targetSite, round, clock + 2f);
+                    MoveAliveToZone(tPlayers, MatchSide.T, map, targetSite, round, clock + 1f, null);
+                    MoveAliveToZone(ctPlayers, MatchSide.CT, map, targetSite, round, clock + 2f, null);
                     continue;
                 }
 
@@ -396,6 +406,7 @@ namespace CSManager.Simulation.MatchEngine
 
                 bool isOpeningDuel = !firstKillLogged;
                 double tWinProb = ComputeDuelWinProbability(
+                    map,
                     tFighter,
                     ctFighter,
                     duelZone,
@@ -409,6 +420,7 @@ namespace CSManager.Simulation.MatchEngine
                 MatchSide killerSide = tWonDuel ? MatchSide.T : MatchSide.CT;
 
                 RegisterKillEvent(
+                    map,
                     round,
                     clock,
                     killer,
@@ -417,8 +429,15 @@ namespace CSManager.Simulation.MatchEngine
                     duelZone,
                     isOpeningDuel,
                     tWonDuel ? tPlayers : ctPlayers,
+                    bombCarrierId,
                     statsById,
                     rng);
+
+                if (victim.Player.Id == bombCarrierId)
+                {
+                    MatchPlayerRuntime nextCarrier = PickAlivePlayer(tPlayers, rng);
+                    bombCarrierId = nextCarrier != null && nextCarrier.Alive ? nextCarrier.Player.Id : null;
+                }
 
                 firstKillLogged = true;
 
@@ -433,6 +452,7 @@ namespace CSManager.Simulation.MatchEngine
                     if (rng.Chance(tradeProb))
                     {
                         RegisterKillEvent(
+                            map,
                             round,
                             tradeClock,
                             trader,
@@ -441,10 +461,16 @@ namespace CSManager.Simulation.MatchEngine
                             duelZone,
                             isOpeningDuel: false,
                             victimMates,
+                            bombCarrierId,
                             statsById,
                             rng);
                         trader.AssistedOrTradedThisRound = true;
                         statsById[victim.Player.Id].KastRounds++; // Traded counts toward KAST
+                        if (killer.Player.Id == bombCarrierId)
+                        {
+                            MatchPlayerRuntime nextCarrier = PickAlivePlayer(tPlayers, rng);
+                            bombCarrierId = nextCarrier != null && nextCarrier.Alive ? nextCarrier.Player.Id : null;
+                        }
                     }
                 }
 
@@ -578,10 +604,12 @@ namespace CSManager.Simulation.MatchEngine
                 Description = $"{winnerTeam.Tag} wins Round {roundNumber} ({endReason})."
             });
 
+            round.Events.Sort((a, b) => a.RoundSecondsElapsed.CompareTo(b.RoundSecondsElapsed));
             return round;
         }
 
         private static double ComputeDuelWinProbability(
+            MapGraph map,
             MatchPlayerRuntime t,
             MatchPlayerRuntime ct,
             MapZoneNode zone,
@@ -589,8 +617,12 @@ namespace CSManager.Simulation.MatchEngine
             bool bombPlanted,
             float teamTilt)
         {
-            double scoreT = ScoreCombatant(t, MatchSide.T, zone, isOpeningDuel, bombPlanted);
-            double scoreCT = ScoreCombatant(ct, MatchSide.CT, zone, isOpeningDuel, bombPlanted);
+            MapZoneNode tZone = map?.FindZone(t.CurrentZoneId) ?? zone;
+            MapZoneNode ctZone = map?.FindZone(ct.CurrentZoneId) ?? zone;
+            float elevDelta = (tZone != null ? tZone.Elevation : 0f) - (ctZone != null ? ctZone.Elevation : 0f);
+
+            double scoreT = ScoreCombatant(t, MatchSide.T, zone, isOpeningDuel, bombPlanted) + elevDelta * 2.2;
+            double scoreCT = ScoreCombatant(ct, MatchSide.CT, zone, isOpeningDuel, bombPlanted) - elevDelta * 2.2;
 
             double diff = (scoreT - scoreCT) * 0.045 + teamTilt;
             double prob = 1.0 / (1.0 + Math.Exp(-diff));
@@ -657,6 +689,7 @@ namespace CSManager.Simulation.MatchEngine
         }
 
         private static void RegisterKillEvent(
+            MapGraph map,
             RoundRecord round,
             float clock,
             MatchPlayerRuntime killer,
@@ -665,6 +698,7 @@ namespace CSManager.Simulation.MatchEngine
             MapZoneNode zone,
             bool isOpeningDuel,
             List<MatchPlayerRuntime> killerTeam,
+            string bombCarrierId,
             Dictionary<string, PlayerMatchStats> statsById,
             IRandom rng)
         {
@@ -713,6 +747,7 @@ namespace CSManager.Simulation.MatchEngine
                 }
             }
 
+            MapZoneNode killerZone = map != null ? map.FindZone(killer.CurrentZoneId) : zone;
             round.Events.Add(new MatchEvent
             {
                 RoundNumber = round.RoundNumber,
@@ -721,11 +756,16 @@ namespace CSManager.Simulation.MatchEngine
                 ActorPlayerId = killer.Player.Id,
                 ActorName = killer.Player.Nickname,
                 ActorTeamId = killer.TeamId,
+                ActorHp = killer.Health,
+                HasBomb = killer.Player.Id == bombCarrierId,
                 TargetPlayerId = victim.Player.Id,
                 TargetName = victim.Player.Nickname,
                 ZoneId = zone.Id,
-                X = Clamp01(zone.X + rng.Range(-0.04f, 0.04f)),
-                Y = Clamp01(zone.Y + rng.Range(-0.04f, 0.04f)),
+                FromX = killerZone != null ? killerZone.X : zone.X,
+                FromY = killerZone != null ? killerZone.Y : zone.Y,
+                HasFrom = true,
+                X = Clamp01(zone.X + rng.Range(-0.035f, 0.035f)),
+                Y = Clamp01(zone.Y + rng.Range(-0.035f, 0.035f)),
                 WeaponName = weaponName,
                 IsHeadshot = isHeadshot,
                 ThroughSmoke = throughSmoke,
@@ -743,64 +783,51 @@ namespace CSManager.Simulation.MatchEngine
             TacticalCallT callT,
             TacticalCallCT callCT,
             RoundRecord round,
+            string bombCarrierId,
             IRandom rng)
         {
-            MapZoneNode mid = map.FindByKind(MapZoneKind.Mid);
-            MapZoneNode appA = map.FindByKind(MapZoneKind.ApproachA);
-            MapZoneNode appB = map.FindByKind(MapZoneKind.ApproachB);
-            MapZoneNode siteA = map.FindByKind(MapZoneKind.SiteA);
-            MapZoneNode siteB = map.FindByKind(MapZoneKind.SiteB);
-            MapZoneNode conn = map.FindByKind(MapZoneKind.Connector);
+            IReadOnlyList<MapZoneNode> mids = map.FindAllByKind(MapZoneKind.Mid);
+            IReadOnlyList<MapZoneNode> appAs = map.FindAllByKind(MapZoneKind.ApproachA);
+            IReadOnlyList<MapZoneNode> appBs = map.FindAllByKind(MapZoneKind.ApproachB);
+            IReadOnlyList<MapZoneNode> siteAs = map.FindAllByKind(MapZoneKind.SiteA);
+            IReadOnlyList<MapZoneNode> siteBs = map.FindAllByKind(MapZoneKind.SiteB);
+            IReadOnlyList<MapZoneNode> conns = map.FindAllByKind(MapZoneKind.Connector);
+
+            MapZoneNode PickFrom(IReadOnlyList<MapZoneNode> list, MapZoneKind fallbackKind, int idx)
+            {
+                if (list != null && list.Count > 0) return list[Math.Abs(idx) % list.Count];
+                return map.FindByKind(fallbackKind);
+            }
 
             for (int i = 0; i < tPlayers.Count; i++)
             {
                 MatchPlayerRuntime p = tPlayers[i];
                 MapZoneNode dest;
-                if (callT == TacticalCallT.FastExecuteA) dest = appA;
-                else if (callT == TacticalCallT.FastExecuteB) dest = appB;
-                else if (p.AssignedRole == PlayerRole.Lurker) dest = rng.Chance(0.5) ? appB : appA;
-                else if (p.AssignedRole == PlayerRole.AWPer) dest = mid;
-                else dest = i % 2 == 0 ? appA : (i % 3 == 0 ? appB : mid);
+                if (callT == TacticalCallT.FastExecuteA) dest = PickFrom(appAs, MapZoneKind.ApproachA, i);
+                else if (callT == TacticalCallT.FastExecuteB) dest = PickFrom(appBs, MapZoneKind.ApproachB, i);
+                else if (p.AssignedRole == PlayerRole.Lurker) dest = rng.Chance(0.5) ? PickFrom(appBs, MapZoneKind.ApproachB, i) : PickFrom(appAs, MapZoneKind.ApproachA, i);
+                else if (p.AssignedRole == PlayerRole.AWPer) dest = PickFrom(mids, MapZoneKind.Mid, i);
+                else dest = i % 2 == 0 ? PickFrom(appAs, MapZoneKind.ApproachA, i) : (i % 3 == 0 ? PickFrom(appBs, MapZoneKind.ApproachB, i) : PickFrom(mids, MapZoneKind.Mid, i));
 
+                float startSec = rng.Range(2.0f, 4.5f);
+                float stepDur = rng.Range(1.6f, 2.4f);
+                EmitPathMoves(map, p, dest, MatchSide.T, round, startSec, stepDur, p.Player.Id == bombCarrierId, $"moves toward {dest.DisplayName}");
                 p.CurrentZoneId = dest.Id;
-                round.Events.Add(new MatchEvent
-                {
-                    RoundNumber = round.RoundNumber,
-                    RoundSecondsElapsed = rng.Range(4f, 10f),
-                    EventType = MatchEventType.ZoneMove,
-                    ActorPlayerId = p.Player.Id,
-                    ActorName = p.Player.Nickname,
-                    ActorTeamId = p.TeamId,
-                    ZoneId = dest.Id,
-                    X = dest.X,
-                    Y = dest.Y,
-                    Description = $"{p.Player.Nickname} moves toward {dest.DisplayName}."
-                });
             }
 
             for (int i = 0; i < ctPlayers.Count; i++)
             {
                 MatchPlayerRuntime p = ctPlayers[i];
                 MapZoneNode dest;
-                if (callCT == TacticalCallCT.StackASite) dest = i < 3 ? siteA : (i == 3 ? conn : siteB);
-                else if (callCT == TacticalCallCT.StackBSite) dest = i < 3 ? siteB : (i == 3 ? conn : siteA);
-                else if (callCT == TacticalCallCT.AggressiveMid && i < 2) dest = mid;
-                else dest = i < 2 ? siteA : (i < 4 ? siteB : conn);
+                if (callCT == TacticalCallCT.StackASite) dest = i < 3 ? PickFrom(siteAs, MapZoneKind.SiteA, i) : (i == 3 ? PickFrom(conns, MapZoneKind.Connector, i) : PickFrom(siteBs, MapZoneKind.SiteB, i));
+                else if (callCT == TacticalCallCT.StackBSite) dest = i < 3 ? PickFrom(siteBs, MapZoneKind.SiteB, i) : (i == 3 ? PickFrom(conns, MapZoneKind.Connector, i) : PickFrom(siteAs, MapZoneKind.SiteA, i));
+                else if (callCT == TacticalCallCT.AggressiveMid && i < 2) dest = PickFrom(mids, MapZoneKind.Mid, i);
+                else dest = i < 2 ? PickFrom(siteAs, MapZoneKind.SiteA, i) : (i < 4 ? PickFrom(siteBs, MapZoneKind.SiteB, i) : PickFrom(conns, MapZoneKind.Connector, i));
 
+                float startSec = rng.Range(1.8f, 3.8f);
+                float stepDur = rng.Range(1.5f, 2.2f);
+                EmitPathMoves(map, p, dest, MatchSide.CT, round, startSec, stepDur, hasBomb: false, $"sets up at {dest.DisplayName}");
                 p.CurrentZoneId = dest.Id;
-                round.Events.Add(new MatchEvent
-                {
-                    RoundNumber = round.RoundNumber,
-                    RoundSecondsElapsed = rng.Range(3f, 8f),
-                    EventType = MatchEventType.ZoneMove,
-                    ActorPlayerId = p.Player.Id,
-                    ActorName = p.Player.Nickname,
-                    ActorTeamId = p.TeamId,
-                    ZoneId = dest.Id,
-                    X = dest.X,
-                    Y = dest.Y,
-                    Description = $"{p.Player.Nickname} sets up at {dest.DisplayName}."
-                });
             }
         }
 
@@ -810,36 +837,59 @@ namespace CSManager.Simulation.MatchEngine
             MapGraph map,
             RoundRecord round,
             float clock,
+            string bombCarrierId,
             IRandom rng)
         {
-            for (int i = 0; i < tPlayers.Count; i++)
+            void ThrowSideUtility(List<MatchPlayerRuntime> throwers, List<MatchPlayerRuntime> opponents, MatchSide side, float baseClock)
             {
-                MatchPlayerRuntime p = tPlayers[i];
-                if (p.UtilityCharges > 0 && rng.Chance(0.45 + p.Player.Gameplay.UtilityUsage * 0.004))
+                string[] grenades = side == MatchSide.CT
+                    ? new[] { "Smoke", "Incendiary", "Flashbang", "HE Grenade" }
+                    : new[] { "Smoke", "Molotov", "Flashbang", "HE Grenade" };
+
+                for (int i = 0; i < throwers.Count; i++)
                 {
+                    MatchPlayerRuntime p = throwers[i];
+                    if (p.UtilityCharges <= 0 || !rng.Chance(0.45 + p.Player.Gameplay.UtilityUsage * 0.004)) continue;
+
                     p.UtilityCharges--;
-                    MapZoneNode z = map.FindZone(p.CurrentZoneId);
-                    bool flashHit = rng.Chance(0.25 + p.Player.Gameplay.UtilityUsage * 0.003);
-                    if (flashHit && ctPlayers.Count > 0)
+                    MapZoneNode fromZone = map.FindZone(p.CurrentZoneId);
+                    MapZoneNode targetZone = fromZone;
+                    if (fromZone != null && fromZone.ConnectedZoneIds.Count > 0)
                     {
-                        ctPlayers[rng.NextInt(ctPlayers.Count)].BlindSecondsRemaining = 2.0f;
+                        string adjId = fromZone.ConnectedZoneIds[rng.NextInt(fromZone.ConnectedZoneIds.Count)];
+                        targetZone = map.FindZone(adjId) ?? fromZone;
+                    }
+
+                    string nade = grenades[rng.NextInt(grenades.Length)];
+                    if (nade == "Flashbang" && opponents.Count > 0 && rng.Chance(0.32 + p.Player.Gameplay.UtilityUsage * 0.003))
+                    {
+                        opponents[rng.NextInt(opponents.Count)].BlindSecondsRemaining = 2.0f;
                     }
 
                     round.Events.Add(new MatchEvent
                     {
                         RoundNumber = round.RoundNumber,
-                        RoundSecondsElapsed = clock + i * 0.6f,
+                        RoundSecondsElapsed = baseClock + i * 0.7f,
                         EventType = MatchEventType.UtilityThrown,
                         ActorPlayerId = p.Player.Id,
                         ActorName = p.Player.Nickname,
                         ActorTeamId = p.TeamId,
-                        ZoneId = z.Id,
-                        X = z.X,
-                        Y = z.Y,
-                        Description = $"{p.Player.Nickname} throws {(flashHit ? "a flashbang" : "a smoke")} at {z.DisplayName}."
+                        ActorHp = p.Health,
+                        HasBomb = p.Player.Id == bombCarrierId,
+                        WeaponName = nade,
+                        ZoneId = targetZone.Id,
+                        FromX = fromZone != null ? fromZone.X : targetZone.X,
+                        FromY = fromZone != null ? fromZone.Y : targetZone.Y,
+                        HasFrom = true,
+                        X = Clamp01(targetZone.X + rng.Range(-0.025f, 0.025f)),
+                        Y = Clamp01(targetZone.Y + rng.Range(-0.025f, 0.025f)),
+                        Description = $"{p.Player.Nickname} throws {nade} toward {targetZone.DisplayName}."
                     });
                 }
             }
+
+            ThrowSideUtility(tPlayers, ctPlayers, MatchSide.T, clock);
+            ThrowSideUtility(ctPlayers, tPlayers, MatchSide.CT, clock + 1.2f);
         }
 
         private static void AwardRoundStatsAndSurvival(
@@ -884,17 +934,26 @@ namespace CSManager.Simulation.MatchEngine
             List<MatchPlayerRuntime> playersA,
             List<MatchPlayerRuntime> playersB,
             Dictionary<string, PlayerMatchStats> statsById,
-            string winnerTeamId)
+            Team teamA,
+            Team teamB,
+            MapMatchResult mapResult,
+            GameDate matchDate)
         {
-            void UpdateGroup(List<MatchPlayerRuntime> list)
+            string winnerTeamId = mapResult.WinnerTeamId;
+            string dateIso = matchDate.Year > 0 ? matchDate.ToIsoString() : string.Empty;
+
+            void UpdateGroup(List<MatchPlayerRuntime> list, Team ownTeam, Team oppTeam, int ownScore, int oppScore)
             {
+                string scoreStr = $"{ownScore}:{oppScore}";
+                bool won = ownTeam != null && string.Equals(ownTeam.Id, winnerTeamId, StringComparison.Ordinal);
+
                 for (int i = 0; i < list.Count; i++)
                 {
                     Player p = list[i].Player;
                     PlayerMatchStats st = statsById[p.Id];
                     p.Fatigue = Math.Min(100f, p.Fatigue + 5.5f);
 
-                    float ratingDelta = (st.Rating - 1.0f) * 8.0f + (list[i].TeamId == winnerTeamId ? 2.0f : -1.5f);
+                    float ratingDelta = (st.Rating - 1.0f) * 8.0f + (won ? 2.0f : -1.5f);
                     p.CurrentForm = Math.Max(15f, Math.Min(99f, p.CurrentForm + ratingDelta));
 
                     if (p.CareerHistory != null && p.CareerHistory.Count > 0)
@@ -904,11 +963,45 @@ namespace CSManager.Simulation.MatchEngine
                         latest.MapsPlayed = prevMaps + 1;
                         latest.AverageRating = (latest.AverageRating * prevMaps + st.Rating) / latest.MapsPlayed;
                     }
+
+                    if (p.CareerStats == null) p.CareerStats = new PlayerCareerStats();
+                    p.CareerStats.MapsPlayed++;
+                    p.CareerStats.RoundsPlayed += st.RoundsPlayed;
+                    p.CareerStats.Kills += st.Kills;
+                    p.CareerStats.Deaths += st.Deaths;
+                    p.CareerStats.Assists += st.Assists;
+                    p.CareerStats.Headshots += st.Headshots;
+                    p.CareerStats.TotalDamage += st.TotalDamage;
+                    p.CareerStats.KastRounds += st.KastRounds;
+                    p.CareerStats.ClutchesWon += st.ClutchesWon;
+                    p.CareerStats.OpeningKills += st.FirstKills;
+                    p.CareerStats.OpeningDeaths += st.FirstDeaths;
+                    p.CareerStats.MultiKillRounds += st.MultiKillRounds;
+                    p.CareerStats.RatingSum += st.Rating;
+
+                    if (p.RecentMatches == null) p.RecentMatches = new List<PlayerRecentMatchEntry>();
+                    p.RecentMatches.Insert(0, new PlayerRecentMatchEntry
+                    {
+                        DateIso = dateIso,
+                        OpponentTag = oppTeam != null ? oppTeam.Tag : "?",
+                        MapName = mapResult.MapDisplayName,
+                        ScoreSummary = scoreStr,
+                        Kills = st.Kills,
+                        Deaths = st.Deaths,
+                        Assists = st.Assists,
+                        Adr = st.Adr,
+                        Rating = st.Rating,
+                        Won = won
+                    });
+                    if (p.RecentMatches.Count > 15)
+                    {
+                        p.RecentMatches.RemoveRange(15, p.RecentMatches.Count - 15);
+                    }
                 }
             }
 
-            UpdateGroup(playersA);
-            UpdateGroup(playersB);
+            UpdateGroup(playersA, teamA, teamB, mapResult.TeamAScore, mapResult.TeamBScore);
+            UpdateGroup(playersB, teamB, teamA, mapResult.TeamBScore, mapResult.TeamAScore);
         }
 
         private static List<MatchPlayerRuntime> BuildRuntimeRoster(WorldState world, Team team)
@@ -1055,25 +1148,100 @@ namespace CSManager.Simulation.MatchEngine
             return rng.Chance(0.5) ? map.FindByKind(MapZoneKind.SiteA) : map.FindByKind(MapZoneKind.SiteB);
         }
 
-        private static void MoveAliveToZone(List<MatchPlayerRuntime> roster, MapZoneNode zone, RoundRecord round, float clock)
+        private static string PickBombCarrierId(List<MatchPlayerRuntime> tPlayers)
+        {
+            for (int i = 0; i < tPlayers.Count; i++)
+            {
+                if (tPlayers[i].AssignedRole == PlayerRole.Support || tPlayers[i].AssignedRole == PlayerRole.Rifler)
+                {
+                    return tPlayers[i].Player.Id;
+                }
+            }
+            return tPlayers.Count > 0 ? tPlayers[0].Player.Id : null;
+        }
+
+        private static MatchPlayerRuntime FindAliveById(List<MatchPlayerRuntime> roster, string playerId)
+        {
+            if (string.IsNullOrEmpty(playerId)) return null;
+            for (int i = 0; i < roster.Count; i++)
+            {
+                if (roster[i].Alive && string.Equals(roster[i].Player.Id, playerId, StringComparison.Ordinal))
+                {
+                    return roster[i];
+                }
+            }
+            return null;
+        }
+
+        private static void EmitPathMoves(
+            MapGraph map,
+            MatchPlayerRuntime player,
+            MapZoneNode dest,
+            MatchSide side,
+            RoundRecord round,
+            float startClock,
+            float stepSeconds,
+            bool hasBomb,
+            string description)
+        {
+            if (map == null || player == null || dest == null) return;
+
+            IReadOnlyList<MapZoneNode> path = map.FindShortestPath(player.CurrentZoneId, dest.Id);
+            if (path.Count == 0) path = new[] { dest };
+
+            MapZoneNode prev = map.FindZone(player.CurrentZoneId) ?? path[0];
+            string weaponName = RoundEconomyEngine.GetWeaponDisplayName(player.Weapon, side);
+
+            for (int s = 0; s < path.Count; s++)
+            {
+                MapZoneNode step = path[s];
+                bool isLast = s == path.Count - 1;
+                round.Events.Add(new MatchEvent
+                {
+                    RoundNumber = round.RoundNumber,
+                    RoundSecondsElapsed = startClock + s * stepSeconds,
+                    EventType = MatchEventType.ZoneMove,
+                    ActorPlayerId = player.Player.Id,
+                    ActorName = player.Player.Nickname,
+                    ActorTeamId = player.TeamId,
+                    ActorHp = player.Health,
+                    HasBomb = hasBomb,
+                    WeaponName = weaponName,
+                    ZoneId = step.Id,
+                    FromX = prev.X,
+                    FromY = prev.Y,
+                    HasFrom = true,
+                    X = step.X,
+                    Y = step.Y,
+                    Description = isLast ? $"{player.Player.Nickname} {description}." : null
+                });
+                prev = step;
+            }
+        }
+
+        private static void MoveAliveToZone(
+            List<MatchPlayerRuntime> roster,
+            MatchSide side,
+            MapGraph map,
+            MapZoneNode zone,
+            RoundRecord round,
+            float clock,
+            string bombCarrierId)
         {
             for (int i = 0; i < roster.Count; i++)
             {
                 if (!roster[i].Alive) continue;
+                EmitPathMoves(
+                    map,
+                    roster[i],
+                    zone,
+                    side,
+                    round,
+                    clock + i * 0.15f,
+                    0.95f,
+                    roster[i].Player.Id == bombCarrierId,
+                    $"rotates to {zone.DisplayName}");
                 roster[i].CurrentZoneId = zone.Id;
-                round.Events.Add(new MatchEvent
-                {
-                    RoundNumber = round.RoundNumber,
-                    RoundSecondsElapsed = clock,
-                    EventType = MatchEventType.ZoneMove,
-                    ActorPlayerId = roster[i].Player.Id,
-                    ActorName = roster[i].Player.Nickname,
-                    ActorTeamId = roster[i].TeamId,
-                    ZoneId = zone.Id,
-                    X = zone.X,
-                    Y = zone.Y,
-                    Description = $"{roster[i].Player.Nickname} rotates to {zone.DisplayName}."
-                });
             }
         }
 

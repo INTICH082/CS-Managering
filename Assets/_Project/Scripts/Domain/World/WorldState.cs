@@ -44,7 +44,7 @@ namespace CSManager.Domain.World
     /// </summary>
     public sealed class WorldState
     {
-        public const int CurrentSchemaVersion = 8;
+        public const int CurrentSchemaVersion = 9;
 
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
         public string CampaignId { get; set; }

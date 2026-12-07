@@ -260,4 +260,38 @@ namespace CSManager.Simulation.Persistence
             return _serializer.Serialize(state);
         }
     }
+
+    /// <summary>
+    /// Migrates Stage 8 (SchemaVersion = 8) WorldState saves to Stage 9 (SchemaVersion = 9)
+    /// initializing HLTV player career statistics, trophies/awards, and recent matches.
+    /// </summary>
+    public sealed class WorldStateV8ToV9Migration : ISaveMigration
+    {
+        private readonly ISaveSerializer _serializer;
+
+        public int FromVersion => 8;
+        public int ToVersion => 9;
+
+        public WorldStateV8ToV9Migration(ISaveSerializer serializer)
+        {
+            _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        }
+
+        public string MigratePayload(string payloadJson)
+        {
+            WorldState state = _serializer.Deserialize<WorldState>(payloadJson);
+            state.SchemaVersion = 9;
+            if (state.Players != null)
+            {
+                for (int i = 0; i < state.Players.Count; i++)
+                {
+                    var p = state.Players[i];
+                    if (p.CareerStats == null) p.CareerStats = new Domain.Players.PlayerCareerStats();
+                    if (p.Awards == null) p.Awards = new List<Domain.Players.PlayerAwardEntry>();
+                    if (p.RecentMatches == null) p.RecentMatches = new List<Domain.Players.PlayerRecentMatchEntry>();
+                }
+            }
+            return _serializer.Serialize(state);
+        }
+    }
 }

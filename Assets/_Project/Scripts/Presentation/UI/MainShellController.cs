@@ -326,16 +326,18 @@ namespace CSManager.Presentation.UI
                 () => _settingsPresenter.Open());
             _menuPresenter.Bind(root);
 
+            Action<string> inspectPlayer = playerId =>
+            {
+                SwitchView("Squad");
+                _squadPresenter?.InspectPlayer(playerId);
+            };
+
             _dashInfoPresenter = new DashboardAndInfoPresenter(
                 serviceHost,
                 _overlay,
                 onMutated,
                 view => SwitchView(view),
-                playerId =>
-                {
-                    SwitchView("Squad");
-                    _squadPresenter?.InspectOwnPlayer(playerId);
-                },
+                inspectPlayer,
                 FastForwardToNextEvent,
                 ShowPreMatchBriefingModal);
             _dashInfoPresenter.Bind(root);
@@ -355,10 +357,10 @@ namespace CSManager.Presentation.UI
             {
                 AutoSaveIfAllowed(isDayOrMatch: true);
                 RefreshCampaignUI(markAllDirty: true);
-            });
+            }, inspectPlayer);
             _matchesPresenter.Bind(root);
 
-            _managementPresenter = new ManagementViewsPresenter(serviceHost, _overlay, onMutated);
+            _managementPresenter = new ManagementViewsPresenter(serviceHost, _overlay, onMutated, inspectPlayer);
             _managementPresenter.Bind(root);
 
             _competitionsPresenter = new CompetitionsViewPresenter(
@@ -539,6 +541,9 @@ namespace CSManager.Presentation.UI
             CampaignSession session = serviceHost.ActiveSession;
             if (session == null) return;
 
+            // Block calendar skip if an unplayed match is already due today!
+            if (CheckAndPromptMatchDay(session)) return;
+
             for (int i = 0; i < days; i++)
             {
                 session.AdvanceOneDay();
@@ -553,6 +558,9 @@ namespace CSManager.Presentation.UI
         {
             CampaignSession session = serviceHost.ActiveSession;
             if (session == null) return;
+
+            // Block fast-forward if an unplayed match is already due today!
+            if (CheckAndPromptMatchDay(session)) return;
 
             for (int i = 0; i < days; i++)
             {

@@ -85,6 +85,11 @@ namespace CSManager.Presentation.UI.Widgets
             _natChip.text = nat;
 
             Texture2D tex = UiArtRegistry.TryGetPortrait(playerId, portraitId);
+            if (tex == null)
+            {
+                tex = PlayerPortraitRenderer.GetOrBuild(playerId, nationality, clubColors);
+            }
+
             if (tex != null)
             {
                 _portraitImg.image = tex;

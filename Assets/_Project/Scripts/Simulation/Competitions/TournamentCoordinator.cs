@@ -179,7 +179,7 @@ namespace CSManager.Simulation.Competitions
             return id;
         }
 
-        public static bool AcceptInviteOrRegister(WorldState state, string tournamentId, out string message)
+        public static bool AcceptInviteOrRegister(WorldState state, string tournamentId, out string message, GameCalendar calendar = null)
         {
             Tournament trn = state?.ActiveTournaments.Find(t => t.Id == tournamentId);
             Team playerTeam = FindPlayerMainTeam(state);
@@ -211,6 +211,27 @@ namespace CSManager.Simulation.Competitions
             TournamentInvite invite = state.PendingInvites.Find(i => i.TournamentId == trn.Id && i.TeamId == playerTeam.Id);
             if (invite != null) invite.IsAccepted = true;
 
+            if (calendar != null && GameDate.TryParse(trn.StartDateIso, out GameDate startDate) && startDate >= calendar.CurrentDate)
+            {
+                string evtId = "trnstart_" + trn.Id;
+                var existing = calendar.GetEventsOn(startDate);
+                bool alreadyExists = false;
+                for (int e = 0; e < existing.Count; e++)
+                {
+                    if (existing[e].Id == evtId) { alreadyExists = true; break; }
+                }
+                if (!alreadyExists)
+                {
+                    calendar.ScheduleEvent(new CalendarEvent(
+                        evtId,
+                        startDate,
+                        CalendarEventCategory.TournamentStart,
+                        $"Tournament Kickoff: {trn.Name}",
+                        interruptsFastForward: true,
+                        referenceId: trn.Id));
+                }
+            }
+
             message = $"Команда [{playerTeam.Tag}] зарегистрирована на '{trn.Name}' (старт {trn.StartDateIso}).";
             return true;
         }
@@ -223,7 +244,12 @@ namespace CSManager.Simulation.Competitions
             if (invite != null) invite.IsDeclined = true;
         }
 
-        public static void ProcessDay(WorldState state, GameDate currentDate, GameCalendar calendar, IRandom rng)
+        public static void ProcessDay(
+            WorldState state,
+            GameDate currentDate,
+            GameCalendar calendar,
+            IRandom rng,
+            bool allowAutoResolvePlayerFixtures = false)
         {
             if (state == null) return;
 
@@ -247,7 +273,7 @@ namespace CSManager.Simulation.Competitions
 
                 if (trn.Status != TournamentStatus.InProgress) continue;
 
-                // Execute all fixtures scheduled on or before currentDate
+                // Execute due fixtures (never auto-resolve the player's own fixtures unless explicitly headless/requested)
                 bool anyFixtureProcessed = false;
                 for (int f = 0; f < trn.Fixtures.Count; f++)
                 {
@@ -256,6 +282,12 @@ namespace CSManager.Simulation.Competitions
 
                     GameDate schedDate = GameDate.Parse(fix.ScheduledDateIso);
                     if (schedDate > currentDate) continue;
+
+                    bool involvesPlayer = playerTeam != null && (fix.TeamAId == playerTeam.Id || fix.TeamBId == playerTeam.Id);
+                    if (involvesPlayer && !allowAutoResolvePlayerFixtures)
+                    {
+                        continue;
+                    }
 
                     ResolveFixture(state, trn, fix, currentDate, rng, playerTeam);
                     anyFixtureProcessed = true;
@@ -275,6 +307,32 @@ namespace CSManager.Simulation.Competitions
                     }
                 }
             }
+        }
+
+        public static bool HasDuePlayerFixture(WorldState state, GameDate currentDate)
+        {
+            TournamentFixture nextFix = FindNextPlayerFixture(state);
+            if (nextFix == null) return false;
+            return GameDate.TryParse(nextFix.ScheduledDateIso, out GameDate sched) && sched <= currentDate;
+        }
+
+        public static GameDate? FindNextRegisteredStartDate(WorldState state)
+        {
+            Team playerTeam = FindPlayerMainTeam(state);
+            if (playerTeam == null || state?.ActiveTournaments == null) return null;
+
+            GameDate? earliest = null;
+            for (int i = 0; i < state.ActiveTournaments.Count; i++)
+            {
+                Tournament trn = state.ActiveTournaments[i];
+                if (trn.Status != TournamentStatus.RegistrationOpen && trn.Status != TournamentStatus.Scheduled) continue;
+                if (!trn.ParticipatingTeamIds.Contains(playerTeam.Id)) continue;
+                if (GameDate.TryParse(trn.StartDateIso, out GameDate sd))
+                {
+                    if (!earliest.HasValue || sd < earliest.Value) earliest = sd;
+                }
+            }
+            return earliest;
         }
 
         public static TournamentFixture FindNextPlayerFixture(WorldState state)
@@ -414,6 +472,7 @@ namespace CSManager.Simulation.Competitions
 
             for (int i = startOffset; i < candidates.Count && selected.Count < trn.MaxTeams; i++)
             {
+                if (playerTeam != null && candidates[i].Id == playerTeam.Id) continue;
                 if (!selected.Contains(candidates[i]))
                 {
                     selected.Add(candidates[i]);
@@ -423,6 +482,7 @@ namespace CSManager.Simulation.Competitions
             // Fallback if region had fewer teams
             for (int i = 0; i < candidates.Count && selected.Count < trn.MaxTeams; i++)
             {
+                if (playerTeam != null && candidates[i].Id == playerTeam.Id) continue;
                 if (!selected.Contains(candidates[i])) selected.Add(candidates[i]);
             }
 
@@ -596,17 +656,31 @@ namespace CSManager.Simulation.Competitions
                 }
                 RankingService.RecordTournamentPlacement(state, currentDate, trn, champion, placement: 1, prizeWon: firstPrize);
 
-                // Pick tournament MVP from champion's starters (highest rating/form)
+                // Pick tournament MVP from champion's starters and award Trophies / MVP / EVP medals
                 List<Player> champPlayers = TeamRosterService.GetTeamPlayers(state, champion.Id);
                 Player mvp = null;
                 float bestScore = -1f;
+                bool isMajorOrS = trn.Tier == TournamentTier.Major || trn.Tier == TournamentTier.InternationalChampionship;
+                PlayerAwardKind trophyKind = trn.Tier == TournamentTier.Major ? PlayerAwardKind.MajorTrophy : PlayerAwardKind.TournamentTrophy;
+
                 for (int i = 0; i < champPlayers.Count; i++)
                 {
-                    float s = champPlayers[i].OverallRating + champPlayers[i].CurrentForm * 0.2f;
+                    Player cp = champPlayers[i];
+                    if (cp.Awards == null) cp.Awards = new List<PlayerAwardEntry>();
+                    cp.Awards.Add(new PlayerAwardEntry
+                    {
+                        Kind = trophyKind,
+                        Title = trn.Name,
+                        Year = currentDate.Year,
+                        Placement = 1,
+                        IsMajorOrPrestige = isMajorOrS
+                    });
+
+                    float s = cp.OverallRating + cp.CurrentForm * 0.2f;
                     if (s > bestScore)
                     {
                         bestScore = s;
-                        mvp = champPlayers[i];
+                        mvp = cp;
                     }
                 }
                 if (mvp != null)
@@ -614,6 +688,39 @@ namespace CSManager.Simulation.Competitions
                     trn.MvpPlayerId = mvp.Id;
                     trn.MvpPlayerNickname = mvp.Nickname;
                     mvp.Popularity = Math.Min(1000, mvp.Popularity + (trn.Tier == TournamentTier.Major ? 80 : 25));
+                    mvp.Awards.Add(new PlayerAwardEntry
+                    {
+                        Kind = PlayerAwardKind.MvpMedal,
+                        Title = $"MVP — {trn.Name}",
+                        Year = currentDate.Year,
+                        Placement = 1,
+                        IsMajorOrPrestige = isMajorOrS
+                    });
+                }
+
+                // Award EVP to champion's 2nd best + runner-up star at LAN/International/Major
+                if (trn.Tier >= TournamentTier.LanEvent)
+                {
+                    Player champSecond = null;
+                    float secScore = -1f;
+                    for (int i = 0; i < champPlayers.Count; i++)
+                    {
+                        Player cp = champPlayers[i];
+                        if (mvp != null && cp.Id == mvp.Id) continue;
+                        float s = cp.OverallRating + cp.CurrentForm * 0.2f;
+                        if (s > secScore) { secScore = s; champSecond = cp; }
+                    }
+                    if (champSecond != null)
+                    {
+                        champSecond.Awards.Add(new PlayerAwardEntry
+                        {
+                            Kind = PlayerAwardKind.EvpMedal,
+                            Title = $"EVP — {trn.Name}",
+                            Year = currentDate.Year,
+                            Placement = 1,
+                            IsMajorOrPrestige = isMajorOrS
+                        });
+                    }
                 }
             }
 
@@ -628,6 +735,30 @@ namespace CSManager.Simulation.Competitions
                     ruOrg.Reputation = Math.Min(1000, ruOrg.Reputation + 10);
                 }
                 RankingService.RecordTournamentPlacement(state, currentDate, trn, runnerUp, placement: 2, prizeWon: secondPrize);
+
+                if (trn.Tier >= TournamentTier.LanEvent)
+                {
+                    List<Player> ruPlayers = TeamRosterService.GetTeamPlayers(state, runnerUp.Id);
+                    Player ruStar = null;
+                    float bestRu = -1f;
+                    for (int i = 0; i < ruPlayers.Count; i++)
+                    {
+                        float s = ruPlayers[i].OverallRating + ruPlayers[i].CurrentForm * 0.2f;
+                        if (s > bestRu) { bestRu = s; ruStar = ruPlayers[i]; }
+                    }
+                    if (ruStar != null)
+                    {
+                        if (ruStar.Awards == null) ruStar.Awards = new List<PlayerAwardEntry>();
+                        ruStar.Awards.Add(new PlayerAwardEntry
+                        {
+                            Kind = PlayerAwardKind.EvpMedal,
+                            Title = $"EVP — {trn.Name}",
+                            Year = currentDate.Year,
+                            Placement = 2,
+                            IsMajorOrPrestige = trn.Tier == TournamentTier.Major
+                        });
+                    }
+                }
             }
 
             // Record Top-4 / Top-8 placements from standings
@@ -747,6 +878,61 @@ namespace CSManager.Simulation.Competitions
             });
             int idx = sorted.FindIndex(t => t.Id == teamId);
             return idx >= 0 ? idx + 1 : 999;
+        }
+
+        public static void AwardAnnualHltvTop20(WorldState state, int awardYear, GameDate currentDate)
+        {
+            if (state?.Players == null || awardYear < 2013) return;
+
+            var candidates = new List<(Player P, double Score)>();
+            for (int i = 0; i < state.Players.Count; i++)
+            {
+                Player p = state.Players[i];
+                if (p.Status != RosterStatus.Starter || string.IsNullOrEmpty(p.TeamId)) continue;
+                Team team = state.Teams.Find(t => t.Id == p.TeamId);
+                double teamBonus = team != null ? (team.HltvPoints * 0.04) : 0.0;
+                float careerRating = p.CareerStats != null && p.CareerStats.MapsPlayed > 0
+                    ? p.CareerStats.Rating20
+                    : (0.85f + (p.OverallRating - 65f) * 0.015f);
+                int mvps = p.Awards != null ? p.Awards.FindAll(a => a.Kind == PlayerAwardKind.MvpMedal && a.Year == awardYear).Count : 0;
+                int evps = p.Awards != null ? p.Awards.FindAll(a => a.Kind == PlayerAwardKind.EvpMedal && a.Year == awardYear).Count : 0;
+
+                double score = careerRating * 100.0 + p.OverallRating * 0.65 + teamBonus + mvps * 14.0 + evps * 5.0;
+                candidates.Add((p, score));
+            }
+
+            candidates.Sort((a, b) => b.Score.CompareTo(a.Score));
+            int count = Math.Min(20, candidates.Count);
+            for (int r = 0; r < count; r++)
+            {
+                Player p = candidates[r].P;
+                int rank = r + 1;
+                if (p.Awards == null) p.Awards = new List<PlayerAwardEntry>();
+                if (!p.Awards.Exists(a => a.Kind == PlayerAwardKind.HltvTop20 && a.Year == awardYear))
+                {
+                    p.Awards.Add(new PlayerAwardEntry
+                    {
+                        Kind = PlayerAwardKind.HltvTop20,
+                        Title = $"HLTV Top 20 #{rank} ({awardYear})",
+                        Year = awardYear,
+                        Placement = rank,
+                        IsMajorOrPrestige = rank <= 5
+                    });
+                }
+            }
+
+            if (count > 0)
+            {
+                state.NewsFeed.Insert(0, new NewsItem
+                {
+                    Id = "news_hltv_top20_" + awardYear,
+                    DateIso = currentDate.ToIsoString(),
+                    Category = NewsCategory.World,
+                    Headline = $"HLTV Top 20 Players of {awardYear}: #1 {candidates[0].P.Nickname}",
+                    Body = $"Top 3: #1 {candidates[0].P.Nickname}, #2 {(count > 1 ? candidates[1].P.Nickname : "-")}, #3 {(count > 2 ? candidates[2].P.Nickname : "-")}.",
+                    RelatedOrgId = candidates[0].P.OrganizationId ?? string.Empty
+                });
+            }
         }
     }
 }

@@ -15,6 +15,11 @@ namespace CSManager.Domain.MatchEngine
         public string ZoneId { get; set; }
         public float X { get; set; }
         public float Y { get; set; }
+        public float FromX { get; set; }
+        public float FromY { get; set; }
+        public bool HasFrom { get; set; }
+        public int ActorHp { get; set; }
+        public bool HasBomb { get; set; }
         public string WeaponName { get; set; }
         public bool IsHeadshot { get; set; }
         public bool ThroughSmoke { get; set; }

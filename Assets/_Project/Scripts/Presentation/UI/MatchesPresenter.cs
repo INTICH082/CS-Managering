@@ -29,6 +29,7 @@ namespace CSManager.Presentation.UI
         private readonly CampaignServiceHost _host;
         private readonly UiOverlayService _overlay;
         private readonly Action _onStateMutated;
+        private readonly Action<string> _inspectPlayer;
 
         private Label _matchViewTitle;
         private DropdownField _dropOpponent;
@@ -83,11 +84,12 @@ namespace CSManager.Presentation.UI
         private int _lastRenderedKillfeedSec = -1;
         private IVisualElementScheduledItem _viewerTimerItem;
 
-        public MatchesPresenter(CampaignServiceHost host, UiOverlayService overlay, Action onStateMutated)
+        public MatchesPresenter(CampaignServiceHost host, UiOverlayService overlay, Action onStateMutated, Action<string> inspectPlayer = null)
         {
             _host = host;
             _overlay = overlay;
             _onStateMutated = onStateMutated;
+            _inspectPlayer = inspectPlayer;
         }
 
         public void Bind(VisualElement root)
@@ -708,12 +710,15 @@ namespace CSManager.Presentation.UI
                 PlayerMatchStats st = allStats[i];
                 if (!string.Equals(st.TeamId, teamId, StringComparison.Ordinal)) continue;
 
-                var row = new VisualElement();
+                string capturedPid = st.PlayerId;
+                VisualElement row = _inspectPlayer != null
+                    ? (VisualElement)new Button(() => _inspectPlayer.Invoke(capturedPid))
+                    : new VisualElement();
                 row.AddToClassList("csm-table-row");
                 if (rowNum % 2 == 1) row.AddToClassList("csm-table-row--alt");
                 rowNum++;
 
-                var nickLbl = new Label(st.PlayerNickname) { style = { width = 155, unityFontStyleAndWeight = FontStyle.Bold } };
+                var nickLbl = new Label(st.PlayerNickname) { style = { width = 155, unityFontStyleAndWeight = FontStyle.Bold, unityTextAlign = TextAnchor.MiddleLeft } };
                 var roleWrap = new VisualElement { style = { width = 78, flexDirection = FlexDirection.Row } };
                 if (Enum.TryParse(st.AssignedRole, out PlayerRole pr)) roleWrap.Add(UiWidgets.CreateRoleBadge(pr));
                 else roleWrap.Add(new Label(st.AssignedRole) { style = { fontSize = 10 } });

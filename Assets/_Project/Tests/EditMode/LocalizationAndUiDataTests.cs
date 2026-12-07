@@ -43,8 +43,14 @@ namespace CSManager.Tests.EditMode
             {
                 MapGraph map = MapGraphCatalog.GetMap(id);
                 Assert.IsNotNull(map);
-                Assert.AreEqual(8, map.Zones.Count);
+                Assert.GreaterOrEqual(map.Zones.Count, 10, $"Expected rich CS2 zone graph for {id}");
+                Assert.Greater(map.Floors.Count, 6, $"Expected architectural floor relief geometry on {id}");
+                Assert.GreaterOrEqual(map.Ramps.Count, 2, $"Expected vertical ramps/stairs/drops on {id}");
+                Assert.GreaterOrEqual(map.Props.Count, 2, $"Expected cover props on {id}");
 
+                bool hasReliefDifference = false;
+                float minElev = float.MaxValue;
+                float maxElev = float.MinValue;
                 string sig = "";
                 foreach (MapZoneNode z in map.Zones)
                 {
@@ -52,8 +58,18 @@ namespace CSManager.Tests.EditMode
                     Assert.LessOrEqual(z.X, 1f);
                     Assert.GreaterOrEqual(z.Y, 0f);
                     Assert.LessOrEqual(z.Y, 1f);
+                    if (z.Elevation < minElev) minElev = z.Elevation;
+                    if (z.Elevation > maxElev) maxElev = z.Elevation;
                     sig += $"{z.X:F2},{z.Y:F2};";
                 }
+                if (maxElev - minElev >= 0.4f) hasReliefDifference = true;
+                Assert.IsTrue(hasReliefDifference, $"Map {id} must include vertical relief (elevation & depression).");
+
+                var pathToA = map.FindShortestPath(map.FindByKind(MapZoneKind.TSpawn).Id, map.FindByKind(MapZoneKind.SiteA).Id);
+                var pathToB = map.FindShortestPath(map.FindByKind(MapZoneKind.TSpawn).Id, map.FindByKind(MapZoneKind.SiteB).Id);
+                Assert.Greater(pathToA.Count, 1, $"Expected multi-waypoint BFS path to A on {id}");
+                Assert.Greater(pathToB.Count, 1, $"Expected multi-waypoint BFS path to B on {id}");
+
                 Assert.IsTrue(signatures.Add(sig), $"Duplicate map geometry detected on {id}");
             }
         }

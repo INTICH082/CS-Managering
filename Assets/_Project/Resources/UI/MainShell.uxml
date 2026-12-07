@@ -331,10 +331,13 @@
                             <ui:VisualElement class="csm-col-spacer" />
                             <ui:VisualElement class="csm-panel" style="width: 50%;">
                                 <ui:VisualElement name="PlayerProfileHeaderHost" class="csm-gap-sm" />
+                                <ui:VisualElement name="PlayerProfileHltvStrip" class="csm-kpi-grid" style="margin-bottom: 8px;" />
+                                <ui:VisualElement name="PlayerProfileAwardsHost" class="csm-row csm-wrap csm-gap-sm" />
                                 <ui:VisualElement name="PlayerProfileRadarHost" />
                                 <ui:VisualElement name="PlayerProfileSwHost" class="csm-gap-sm" />
                                 <ui:VisualElement class="csm-seg-group csm-gap-sm">
-                                    <ui:Button name="BtnProfileTabGameplay" text="Gameplay (13)" class="csm-seg-btn csm-seg-btn--active csm-grow" />
+                                    <ui:Button name="BtnProfileTabHltv" text="HLTV &amp; Form" class="csm-seg-btn csm-seg-btn--active csm-grow" />
+                                    <ui:Button name="BtnProfileTabGameplay" text="Gameplay (13)" class="csm-seg-btn csm-grow" />
                                     <ui:Button name="BtnProfileTabMental" text="Mental &amp; Roles" class="csm-seg-btn csm-grow" />
                                     <ui:Button name="BtnProfileTabCareer" text="Career &amp; Maps" class="csm-seg-btn csm-grow" style="margin-right: 0;" />
                                 </ui:VisualElement>

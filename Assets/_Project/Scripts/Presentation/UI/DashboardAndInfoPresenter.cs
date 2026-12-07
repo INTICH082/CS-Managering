@@ -826,10 +826,26 @@ namespace CSManager.Presentation.UI
                 return;
             }
 
+            if (TournamentCoordinator.HasDuePlayerFixture(session.State, session.CurrentDate))
+            {
+                TournamentFixture due = TournamentCoordinator.FindNextPlayerFixture(session.State);
+                if (due != null)
+                {
+                    _onRequestPlayFixture?.Invoke(due);
+                    return;
+                }
+            }
+
             FastForwardResult result = session.FastForwardTo(targetDate);
             _overlay.ShowToast($"{result.EndDate} ({result.DaysSimulated}d)", ToastKind.Success);
             _host.AutoSave();
             _onStateMutated?.Invoke();
+
+            if (TournamentCoordinator.HasDuePlayerFixture(session.State, session.CurrentDate))
+            {
+                TournamentFixture due = TournamentCoordinator.FindNextPlayerFixture(session.State);
+                if (due != null) _onRequestPlayFixture?.Invoke(due);
+            }
         }
 
         private void OnSaveCustomSlotClicked()

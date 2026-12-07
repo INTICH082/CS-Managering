@@ -88,7 +88,96 @@ namespace CSManager.Simulation.Players
             };
 
             player.MarketValue = CalculateMarketValue(player, currentDate, ruleset);
+            SeedInitialCareerSummary(player, template, currentDate, rng);
             return player;
+        }
+
+        private static void SeedInitialCareerSummary(
+            Player player,
+            HistoricalPlayerTemplate template,
+            GameDate currentDate,
+            IRandom rng)
+        {
+            int proYears = Math.Max(0, currentDate.Year - template.DebutYear);
+            if (proYears <= 0) return;
+
+            int activeYears = Math.Min(proYears, 11);
+            int mapsPerYear = template.PeakRating >= 88f ? rng.Range(115, 165) : (template.PeakRating >= 82f ? rng.Range(85, 130) : rng.Range(55, 100));
+            int totalMaps = activeYears * mapsPerYear;
+            int totalRounds = totalMaps * 23;
+
+            float ratingTarget = Math.Max(0.86f, Math.Min(1.34f, 0.80f + (template.PeakRating - 72f) * 0.020f + rng.Range(-0.03f, 0.03f)));
+            float kpr = Math.Max(0.54f, Math.Min(0.92f, 0.56f + (ratingTarget - 0.85f) * 0.62f));
+            float dpr = Math.Max(0.55f, Math.Min(0.76f, 0.72f - (ratingTarget - 0.90f) * 0.24f));
+            float apr = template.PrimaryRole == PlayerRole.Support || template.PrimaryRole == PlayerRole.IGL ? 0.16f : 0.12f;
+            float adr = Math.Max(60f, Math.Min(98f, kpr * 102f + apr * 28f));
+            float kast = Math.Max(64f, Math.Min(79f, 65f + (ratingTarget - 0.85f) * 28f));
+            float hsRatio = template.PrimaryRole == PlayerRole.AWPer ? 0.31f : (template.PrimaryRole == PlayerRole.EntryFragger ? 0.54f : 0.48f);
+
+            int kills = Math.Max(1, (int)Math.Round(totalRounds * kpr));
+            int deaths = Math.Max(1, (int)Math.Round(totalRounds * dpr));
+            int assists = Math.Max(0, (int)Math.Round(totalRounds * apr));
+
+            player.CareerStats = new PlayerCareerStats
+            {
+                MapsPlayed = totalMaps,
+                RoundsPlayed = totalRounds,
+                Kills = kills,
+                Deaths = deaths,
+                Assists = assists,
+                Headshots = (int)Math.Round(kills * hsRatio),
+                TotalDamage = (int)Math.Round(totalRounds * adr),
+                KastRounds = (int)Math.Round(totalRounds * (kast / 100f)),
+                ClutchesWon = Math.Max(2, totalMaps / (template.PrimaryRole == PlayerRole.Lurker ? 5 : 8)),
+                OpeningKills = (int)Math.Round(totalMaps * (template.PrimaryRole == PlayerRole.EntryFragger || template.PrimaryRole == PlayerRole.AWPer ? 3.8f : 2.1f)),
+                OpeningDeaths = (int)Math.Round(totalMaps * (template.PrimaryRole == PlayerRole.EntryFragger ? 3.4f : 1.9f)),
+                MultiKillRounds = Math.Max(5, totalMaps * 3),
+                RatingSum = ratingTarget * totalMaps
+            };
+
+            // Seed notable pre-campaign HLTV Top 20 / MVP / Trophy recognition scaled by era & peak caliber
+            if (template.PeakRating >= 90f && activeYears >= 2)
+            {
+                int awardsCount = Math.Min(4, activeYears / 2);
+                for (int y = 0; y < awardsCount; y++)
+                {
+                    int awardYear = Math.Max(template.DebutYear + 1, currentDate.Year - 1 - y);
+                    if (awardYear < 2013) continue;
+                    int rank = template.PeakRating >= 94f ? rng.Range(1, 5) : (template.PeakRating >= 92f ? rng.Range(3, 12) : rng.Range(8, 20));
+                    player.Awards.Add(new PlayerAwardEntry
+                    {
+                        Kind = PlayerAwardKind.HltvTop20,
+                        Title = $"HLTV Top 20 #{rank} ({awardYear})",
+                        Year = awardYear,
+                        Placement = rank,
+                        IsMajorOrPrestige = rank <= 5
+                    });
+
+                    if (template.PeakRating >= 91f && y < 2)
+                    {
+                        player.Awards.Add(new PlayerAwardEntry
+                        {
+                            Kind = PlayerAwardKind.MvpMedal,
+                            Title = $"S-Tier MVP ({awardYear})",
+                            Year = awardYear,
+                            Placement = 1,
+                            IsMajorOrPrestige = true
+                        });
+                    }
+                }
+            }
+            else if (template.PeakRating >= 87f && activeYears >= 3 && currentDate.Year >= 2014)
+            {
+                int rank = rng.Range(11, 21);
+                player.Awards.Add(new PlayerAwardEntry
+                {
+                    Kind = PlayerAwardKind.HltvTop20,
+                    Title = $"HLTV Top 20 #{rank} ({currentDate.Year - 1})",
+                    Year = currentDate.Year - 1,
+                    Placement = rank,
+                    IsMajorOrPrestige = false
+                });
+            }
         }
 
         public static Player CreateProceduralPlayer(

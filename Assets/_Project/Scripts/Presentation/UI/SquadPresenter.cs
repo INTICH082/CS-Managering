@@ -33,8 +33,11 @@ namespace CSManager.Presentation.UI
         private ScrollView _squadListScroll;
 
         private VisualElement _profileHeaderHost;
+        private VisualElement _hltvStrip;
+        private VisualElement _awardsHost;
         private RadarChartElement _radarChart;
         private VisualElement _swHost;
+        private Button _btnTabHltv;
         private Button _btnTabGameplay;
         private Button _btnTabMental;
         private Button _btnTabCareer;
@@ -43,7 +46,7 @@ namespace CSManager.Presentation.UI
         private string _inspectedTeamId;
         private bool _showingFreeAgents;
         private string _selectedPlayerId;
-        private int _profileTab; // 0 = Gameplay, 1 = Mental & Roles, 2 = Career & Maps
+        private int _profileTab; // 0 = HLTV & Matches, 1 = Gameplay, 2 = Mental & Roles, 3 = Career & Awards
 
         public SquadPresenter(
             CampaignServiceHost host,
@@ -68,13 +71,16 @@ namespace CSManager.Presentation.UI
             _squadListScroll = root.Q<ScrollView>("SquadListScroll");
 
             _profileHeaderHost = root.Q<VisualElement>("PlayerProfileHeaderHost");
+            _hltvStrip = root.Q<VisualElement>("PlayerProfileHltvStrip");
+            _awardsHost = root.Q<VisualElement>("PlayerProfileAwardsHost");
             VisualElement radarHost = root.Q<VisualElement>("PlayerProfileRadarHost");
             if (radarHost != null)
             {
-                _radarChart = new RadarChartElement(184f);
+                _radarChart = new RadarChartElement(148f);
                 radarHost.Add(_radarChart);
             }
             _swHost = root.Q<VisualElement>("PlayerProfileSwHost");
+            _btnTabHltv = root.Q<Button>("BtnProfileTabHltv");
             _btnTabGameplay = root.Q<Button>("BtnProfileTabGameplay");
             _btnTabMental = root.Q<Button>("BtnProfileTabMental");
             _btnTabCareer = root.Q<Button>("BtnProfileTabCareer");
@@ -105,9 +111,10 @@ namespace CSManager.Presentation.UI
                 Refresh();
             };
 
-            _btnTabGameplay.clicked += () => SwitchProfileTab(0);
-            _btnTabMental.clicked += () => SwitchProfileTab(1);
-            _btnTabCareer.clicked += () => SwitchProfileTab(2);
+            if (_btnTabHltv != null) _btnTabHltv.clicked += () => SwitchProfileTab(0);
+            _btnTabGameplay.clicked += () => SwitchProfileTab(1);
+            _btnTabMental.clicked += () => SwitchProfileTab(2);
+            _btnTabCareer.clicked += () => SwitchProfileTab(3);
 
             ApplyLocalization();
         }
@@ -119,6 +126,7 @@ namespace CSManager.Presentation.UI
             _btnFreeAgents.text = Loc.Get("squad.free_agents");
             _dropRoleFilter.label = Loc.Get("common.role");
             _dropSort.label = Loc.Get("common.sort");
+            if (_btnTabHltv != null) _btnTabHltv.text = Loc.Get("squad.tab_hltv");
             _btnTabGameplay.text = Loc.Get("squad.tab_gameplay");
             _btnTabMental.text = Loc.Get("squad.tab_mental");
             _btnTabCareer.text = Loc.Get("squad.tab_career");
@@ -135,8 +143,34 @@ namespace CSManager.Presentation.UI
 
         public void InspectOwnPlayer(string playerId)
         {
-            _showingFreeAgents = false;
-            _inspectedTeamId = null;
+            InspectPlayer(playerId);
+        }
+
+        public void InspectPlayer(string playerId)
+        {
+            CampaignSession session = _host.ActiveSession;
+            Player p = session?.State.Players.Find(x => string.Equals(x.Id, playerId, StringComparison.Ordinal));
+            if (p != null)
+            {
+                if (string.IsNullOrEmpty(p.TeamId))
+                {
+                    _showingFreeAgents = true;
+                    _inspectedTeamId = null;
+                }
+                else
+                {
+                    Organization ownOrg = session.GetPlayerOrganization();
+                    string myTeamId = ownOrg != null && ownOrg.TeamIds.Count > 0 ? ownOrg.TeamIds[0] : null;
+                    _showingFreeAgents = false;
+                    _inspectedTeamId = string.Equals(p.TeamId, myTeamId, StringComparison.Ordinal) ? null : p.TeamId;
+                }
+            }
+            else
+            {
+                _showingFreeAgents = false;
+                _inspectedTeamId = null;
+            }
+
             _selectedPlayerId = playerId;
             Refresh();
         }
@@ -428,9 +462,10 @@ namespace CSManager.Presentation.UI
         private void SwitchProfileTab(int tab)
         {
             _profileTab = tab;
-            SetSegActive(_btnTabGameplay, tab == 0);
-            SetSegActive(_btnTabMental, tab == 1);
-            SetSegActive(_btnTabCareer, tab == 2);
+            SetSegActive(_btnTabHltv, tab == 0);
+            SetSegActive(_btnTabGameplay, tab == 1);
+            SetSegActive(_btnTabMental, tab == 2);
+            SetSegActive(_btnTabCareer, tab == 3);
             if (_host.ActiveSession != null) RefreshProfile(_host.ActiveSession);
         }
 
@@ -439,6 +474,8 @@ namespace CSManager.Presentation.UI
             if (_profileHeaderHost == null || _profileScroll == null) return;
 
             _profileHeaderHost.Clear();
+            _hltvStrip?.Clear();
+            _awardsHost?.Clear();
             _swHost.Clear();
             _profileScroll.Clear();
 
@@ -452,19 +489,26 @@ namespace CSManager.Presentation.UI
 
             Organization club = session.State.Organizations.Find(o => o.Id == p.OrganizationId);
             int age = session.CurrentDate.CalculateAge(GameDate.Parse(p.BirthDateIso));
+            PlayerCareerStats cs = p.CareerStats ?? new PlayerCareerStats();
+            float r20 = cs.MapsPlayed > 0 ? cs.Rating20 : 1.00f;
 
-            // HLTV Header Card
+            // HLTV Header Card (Portrait + Bio + Club Badge + OVR)
             var hdrCard = new VisualElement();
             hdrCard.AddToClassList("csm-well");
             hdrCard.style.flexDirection = FlexDirection.Row;
             hdrCard.style.alignItems = Align.Center;
             hdrCard.style.justifyContent = Justify.SpaceBetween;
+            if (club?.Colors != null && ColorUtility.TryParseHtmlString(club.Colors.PrimaryHex, out Color clubAccent))
+            {
+                hdrCard.style.borderLeftWidth = 3;
+                hdrCard.style.borderLeftColor = clubAccent;
+            }
 
             var left = new VisualElement();
             left.AddToClassList("csm-row");
             left.AddToClassList("csm-grow");
 
-            var avatar = new PlayerAvatarElement(64f);
+            var avatar = new PlayerAvatarElement(74f);
             avatar.SetPlayer(p.Id, p.PortraitId, p.Nickname, p.Nationality, club?.Colors);
             avatar.style.marginRight = 12;
 
@@ -473,12 +517,14 @@ namespace CSManager.Presentation.UI
 
             var nameRow = new VisualElement();
             nameRow.AddToClassList("csm-row");
-            var nameLbl = new Label(p.FullName);
-            nameLbl.AddToClassList("csm-label-bold");
-            nameLbl.style.fontSize = 14;
-            nameLbl.style.marginRight = 6;
-            UiFonts.ApplyDisplay(nameLbl, bold: true);
-            nameRow.Add(nameLbl);
+            nameRow.AddToClassList("csm-wrap");
+            var nickLbl = new Label(p.Nickname);
+            nickLbl.AddToClassList("csm-title-display");
+            nickLbl.style.fontSize = 18;
+            nickLbl.style.marginRight = 8;
+            UiFonts.ApplyDisplay(nickLbl, bold: true);
+            nameRow.Add(nickLbl);
+
             Label roleBadge1 = UiWidgets.CreateRoleBadge(p.PrimaryRole);
             _overlay.BindTooltip(roleBadge1, GetRoleTooltipKey(p.PrimaryRole), isLocKey: true);
             nameRow.Add(roleBadge1);
@@ -489,8 +535,10 @@ namespace CSManager.Presentation.UI
                 nameRow.Add(roleBadge2);
             }
 
-            var sub1 = new Label($"{p.Nationality} · {Loc.Format("squad.age_years", age)} · {Loc.Get("common.prototype")}: {p.InspiredBy}");
+            string clubLine = club != null ? $"{club.Name} [{club.Tag}]" : "Free Agent";
+            var sub1 = new Label($"{p.FirstName} {p.LastName} · {p.Nationality} · {Loc.Format("squad.age_years", age)} · {clubLine}");
             sub1.AddToClassList("csm-label-muted");
+            sub1.AddToClassList("csm-text-wrap");
             sub1.style.fontSize = 11;
 
             string contractStr = p.Status == RosterStatus.FreeAgent
@@ -511,8 +559,17 @@ namespace CSManager.Presentation.UI
 
             var rightCol = new VisualElement();
             rightCol.style.alignItems = Align.FlexEnd;
-            var ovrLbl = new Label($"{p.OverallRating:F0}");
-            ovrLbl.AddToClassList("csm-title-display");
+
+            if (club != null)
+            {
+                var clubBadge = new ClubBadgeElement(28f);
+                clubBadge.SetClub(club.Id, club.LogoPresetId, club.Tag, club.Colors);
+                clubBadge.style.marginBottom = 4;
+                rightCol.Add(clubBadge);
+            }
+
+            var ovrLbl = new Label($"OVR {p.OverallRating:F0}");
+            ovrLbl.style.fontSize = 14;
             ovrLbl.style.color = new StyleColor(new Color(0.96f, 0.62f, 0.04f));
             UiFonts.ApplyMono(ovrLbl, bold: true);
 
@@ -529,10 +586,75 @@ namespace CSManager.Presentation.UI
             hdrCard.Add(rightCol);
             _profileHeaderHost.Add(hdrCard);
 
-            // Radar
+            // HLTV Key Performance Strip
+            if (_hltvStrip != null)
+            {
+                Color ratingCol = r20 >= 1.15f
+                    ? new Color(0.13f, 0.77f, 0.37f)
+                    : (r20 >= 1.00f ? new Color(0.96f, 0.62f, 0.04f) : new Color(0.94f, 0.32f, 0.32f));
+
+                AddCompactHltvTile(_hltvStrip, "RATING 2.0", cs.MapsPlayed > 0 ? $"{r20:F2}" : "—", ratingCol, "tt.rating", isLast: false);
+                AddCompactHltvTile(_hltvStrip, "DPR", cs.MapsPlayed > 0 ? $"{cs.Dpr:F2}" : "—", new Color(0.22f, 0.74f, 0.97f), null, isLast: false);
+                AddCompactHltvTile(_hltvStrip, "KAST", cs.MapsPlayed > 0 ? $"{cs.KastPercent:F1}%" : "—", new Color(0.22f, 0.74f, 0.97f), "tt.kast", isLast: false);
+                AddCompactHltvTile(_hltvStrip, "IMPACT", cs.MapsPlayed > 0 ? $"{cs.Impact:F2}" : "—", new Color(0.96f, 0.62f, 0.04f), null, isLast: false);
+                AddCompactHltvTile(_hltvStrip, "ADR", cs.MapsPlayed > 0 ? $"{cs.Adr:F1}" : "—", new Color(0.13f, 0.77f, 0.37f), "tt.adr", isLast: false);
+                AddCompactHltvTile(_hltvStrip, "KPR", cs.MapsPlayed > 0 ? $"{cs.Kpr:F2}" : "—", new Color(0.82f, 0.87f, 0.94f), null, isLast: true);
+            }
+
+            // Trophy & Medal Showcase Bar (always compactly visible at top of HLTV profile)
+            if (_awardsHost != null && p.Awards != null && p.Awards.Count > 0)
+            {
+                int majorCount = 0;
+                int trophyCount = 0;
+                int mvpCount = 0;
+                int evpCount = 0;
+                int top20Count = 0;
+                int bestTop20 = 99;
+                for (int i = 0; i < p.Awards.Count; i++)
+                {
+                    PlayerAwardEntry aw = p.Awards[i];
+                    if (aw.Kind == PlayerAwardKind.MajorTrophy) majorCount++;
+                    else if (aw.Kind == PlayerAwardKind.TournamentTrophy) trophyCount++;
+                    else if (aw.Kind == PlayerAwardKind.MvpMedal) mvpCount++;
+                    else if (aw.Kind == PlayerAwardKind.EvpMedal) evpCount++;
+                    else if (aw.Kind == PlayerAwardKind.HltvTop20)
+                    {
+                        top20Count++;
+                        if (aw.Placement > 0 && aw.Placement < bestTop20) bestTop20 = aw.Placement;
+                    }
+                }
+
+                void AddMedalPill(string text, string cls, string tipBody)
+                {
+                    var pill = new Label(text);
+                    pill.AddToClassList("csm-badge");
+                    pill.AddToClassList(cls);
+                    pill.style.marginBottom = 3;
+                    UiFonts.ApplyMono(pill, bold: true);
+                    if (!string.IsNullOrEmpty(tipBody)) _overlay.BindTooltip(pill, tipBody, isLocKey: false);
+                    _awardsHost.Add(pill);
+                }
+
+                if (majorCount > 0) AddMedalPill($"★ MAJOR x{majorCount}", "csm-badge--accent", "Valve Major Champion titles won.");
+                if (trophyCount > 0) AddMedalPill($"TROPHY x{trophyCount}", "csm-badge--success", "Tournament titles won across career.");
+                if (mvpCount > 0) AddMedalPill($"MVP x{mvpCount}", "csm-badge--accent", "HLTV Tournament Most Valuable Player medals.");
+                if (evpCount > 0) AddMedalPill($"EVP x{evpCount}", "csm-badge--ct", "Exceptionally Valuable Player honors.");
+                if (top20Count > 0) AddMedalPill($"TOP 20 x{top20Count} (Best #{bestTop20})", "csm-badge--t", "Annual HLTV Top 20 Players of the Year appearances.");
+            }
+
+            // Toggle Radar & S/W visibility cleanly by active tab so Gameplay has radar while HLTV/Career have full scroll height
+            VisualElement radarHost = _radarChart?.parent;
+            if (radarHost != null)
+            {
+                if (_profileTab == 1) radarHost.RemoveFromClassList("csm-hidden");
+                else radarHost.AddToClassList("csm-hidden");
+            }
+            if (_profileTab == 1) _swHost.RemoveFromClassList("csm-hidden");
+            else _swHost.AddToClassList("csm-hidden");
+
             _radarChart?.SetPlayer(p);
 
-            // Strengths & Weaknesses Chips
+            // Strengths & Weaknesses Chips (for Gameplay tab)
             List<string> strengths = PlayerRatingCalculator.ExtractTopStrengths(p.Gameplay);
             List<string> weaknesses = PlayerRatingCalculator.ExtractWeaknesses(p.Gameplay);
             var swRow = new VisualElement();
@@ -559,6 +681,10 @@ namespace CSManager.Presentation.UI
             // Sub-tab Content
             if (_profileTab == 0)
             {
+                BuildHltvOverviewTab(p, cs);
+            }
+            else if (_profileTab == 1)
+            {
                 BuildTwoColStatBlock(_profileScroll, new (string Label, float Val, string Tip)[]
                 {
                     ("Aim", p.Gameplay.Aim, "tt.stat_aim"),
@@ -577,7 +703,7 @@ namespace CSManager.Presentation.UI
                     ("Form", p.CurrentForm, "tt.rating")
                 });
             }
-            else if (_profileTab == 1)
+            else if (_profileTab == 2)
             {
                 _profileScroll.Add(UiWidgets.CreateSectionHeader("CONDITION & MENTAL"));
                 BuildTwoColStatBlock(_profileScroll, new (string Label, float Val, string Tip)[]
@@ -607,6 +733,45 @@ namespace CSManager.Presentation.UI
             }
             else
             {
+                // Awards & Medals Detailed Cabinet
+                _profileScroll.Add(UiWidgets.CreateSectionHeader("TROPHIES & HLTV AWARDS"));
+                if (p.Awards == null || p.Awards.Count == 0)
+                {
+                    var emptyAw = new Label(Loc.Get("squad.awards_none"));
+                    emptyAw.AddToClassList("csm-label-muted");
+                    emptyAw.style.marginBottom = 8;
+                    _profileScroll.Add(emptyAw);
+                }
+                else
+                {
+                    for (int i = p.Awards.Count - 1; i >= 0; i--)
+                    {
+                        PlayerAwardEntry aw = p.Awards[i];
+                        var row = new VisualElement();
+                        row.AddToClassList("csm-card");
+                        row.AddToClassList(aw.Kind == PlayerAwardKind.MajorTrophy || aw.Kind == PlayerAwardKind.MvpMedal
+                            ? "csm-card--accent-left"
+                            : "csm-card--ct-left");
+                        row.style.flexDirection = FlexDirection.Row;
+                        row.style.justifyContent = Justify.SpaceBetween;
+                        row.style.paddingTop = 5;
+                        row.style.paddingBottom = 5;
+                        row.style.marginBottom = 4;
+
+                        var tLbl = new Label(aw.Title);
+                        tLbl.AddToClassList("csm-label-bold");
+                        var yLbl = new Label(aw.Year.ToString());
+                        yLbl.AddToClassList("csm-badge");
+                        if (aw.IsMajorOrPrestige) yLbl.AddToClassList("csm-badge--accent");
+                        yLbl.style.marginRight = 0;
+                        UiFonts.ApplyMono(yLbl, bold: true);
+
+                        row.Add(tLbl);
+                        row.Add(yLbl);
+                        _profileScroll.Add(row);
+                    }
+                }
+
                 if (p.PreferredMapIds != null && p.PreferredMapIds.Count > 0)
                 {
                     _profileScroll.Add(UiWidgets.CreateSectionHeader("PREFERRED MAPS"));
@@ -642,6 +807,107 @@ namespace CSManager.Presentation.UI
                     }
                 }
             }
+        }
+
+        private void BuildHltvOverviewTab(Player p, PlayerCareerStats cs)
+        {
+            _profileScroll.Add(UiWidgets.CreateSectionHeader("CAREER HLTV BREAKDOWN"));
+
+            void AddStatLine(string leftName, string leftVal, string rightName, string rightVal)
+            {
+                var row = new VisualElement();
+                row.AddToClassList("csm-table-row");
+                row.style.justifyContent = Justify.SpaceBetween;
+
+                var l1 = new Label(leftName) { style = { width = 110, fontSize = 11 } };
+                l1.AddToClassList("csm-label-muted");
+                var v1 = new Label(leftVal) { style = { width = 76, fontSize = 11 } };
+                UiFonts.ApplyMono(v1, bold: true);
+
+                var l2 = new Label(rightName) { style = { width = 110, fontSize = 11 } };
+                l2.AddToClassList("csm-label-muted");
+                var v2 = new Label(rightVal) { style = { width = 76, fontSize = 11, unityTextAlign = TextAnchor.MiddleRight } };
+                UiFonts.ApplyMono(v2, bold: true);
+
+                row.Add(l1); row.Add(v1); row.Add(l2); row.Add(v2);
+                _profileScroll.Add(row);
+            }
+
+            AddStatLine("Maps Played", cs.MapsPlayed.ToString(), "Rounds Played", cs.RoundsPlayed.ToString());
+            AddStatLine("Total Kills", cs.Kills.ToString(), "Total Deaths", cs.Deaths.ToString());
+            AddStatLine("K/D Ratio", cs.MapsPlayed > 0 ? $"{cs.KdRatio:F2}" : "—", "K-D Diff", cs.KdDiff.ToString("+#;-#;0"));
+            AddStatLine("Headshot %", cs.MapsPlayed > 0 ? $"{cs.HeadshotPercent:F1}%" : "—", "Clutches Won", cs.ClutchesWon.ToString());
+            AddStatLine("Opening K/D", $"{cs.OpeningKills}/{cs.OpeningDeaths}", "Multi-Kill Rds", cs.MultiKillRounds.ToString());
+
+            _profileScroll.Add(UiWidgets.CreateSectionHeader("RECENT MATCHES & FORM"));
+            if (p.RecentMatches == null || p.RecentMatches.Count == 0)
+            {
+                var empty = new Label(Loc.Get("squad.recent_none"));
+                empty.AddToClassList("csm-label-muted");
+                _profileScroll.Add(empty);
+                return;
+            }
+
+            for (int i = 0; i < p.RecentMatches.Count; i++)
+            {
+                PlayerRecentMatchEntry m = p.RecentMatches[i];
+                var row = new VisualElement();
+                row.AddToClassList("csm-table-row");
+                if (i % 2 == 1) row.AddToClassList("csm-table-row--alt");
+
+                var dateLbl = new Label(string.IsNullOrEmpty(m.DateIso) ? "-" : m.DateIso) { style = { width = 78, fontSize = 10.5f } };
+                dateLbl.AddToClassList("csm-label-dim");
+                UiFonts.ApplyMono(dateLbl);
+
+                var vsLbl = new Label($"vs {m.OpponentTag}") { style = { width = 72, fontSize = 11, unityFontStyleAndWeight = FontStyle.Bold } };
+                var mapLbl = new Label($"{m.MapName} ({m.ScoreSummary})") { style = { flexGrow = 1, fontSize = 11 } };
+                mapLbl.AddToClassList(m.Won ? "csm-label-bold" : "csm-label-muted");
+
+                var kdLbl = new Label($"{m.Kills}-{m.Deaths}") { style = { width = 56, fontSize = 11 } };
+                UiFonts.ApplyMono(kdLbl);
+
+                var rLbl = new Label($"{m.Rating:F2}") { style = { width = 46, fontSize = 11, unityTextAlign = TextAnchor.MiddleRight } };
+                rLbl.style.color = new StyleColor(m.Rating >= 1.15f
+                    ? new Color(0.13f, 0.77f, 0.37f)
+                    : (m.Rating < 0.90f ? new Color(0.94f, 0.30f, 0.30f) : new Color(0.95f, 0.76f, 0.25f)));
+                UiFonts.ApplyMono(rLbl, bold: true);
+
+                row.Add(dateLbl);
+                row.Add(vsLbl);
+                row.Add(mapLbl);
+                row.Add(kdLbl);
+                row.Add(rLbl);
+                _profileScroll.Add(row);
+            }
+        }
+
+        private void AddCompactHltvTile(VisualElement parent, string label, string value, Color accent, string tipKey, bool isLast)
+        {
+            var tile = new VisualElement();
+            tile.AddToClassList("csm-kpi-tile");
+            if (isLast) tile.AddToClassList("csm-kpi-tile--last");
+            tile.style.paddingTop = 5;
+            tile.style.paddingBottom = 5;
+            tile.style.paddingLeft = 6;
+            tile.style.paddingRight = 6;
+            tile.style.marginRight = isLast ? 0 : 6;
+            tile.style.borderTopWidth = 2;
+            tile.style.borderTopColor = accent;
+
+            var lbl = new Label(label);
+            lbl.style.fontSize = 9;
+            lbl.style.color = new StyleColor(new Color(0.58f, 0.65f, 0.75f));
+            UiFonts.ApplyDisplay(lbl, bold: true);
+
+            var val = new Label(value);
+            val.style.fontSize = 14;
+            val.style.color = new StyleColor(accent);
+            UiFonts.ApplyMono(val, bold: true);
+
+            tile.Add(lbl);
+            tile.Add(val);
+            if (!string.IsNullOrEmpty(tipKey)) _overlay.BindTooltip(tile, tipKey, isLocKey: true);
+            parent.Add(tile);
         }
 
         private void BuildTwoColStatBlock(VisualElement parent, (string Label, float Val, string Tip)[] items)

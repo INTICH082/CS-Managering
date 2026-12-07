@@ -230,7 +230,7 @@ namespace CSManager.Presentation.UI
 
                     var regBtn = new Button(() =>
                     {
-                        TournamentCoordinator.AcceptInviteOrRegister(session.State, capturedId, out string msg);
+                        TournamentCoordinator.AcceptInviteOrRegister(session.State, capturedId, out string msg, session.Calendar);
                         _overlay.ShowToast(msg);
                         _onStateMutated?.Invoke();
                     })
